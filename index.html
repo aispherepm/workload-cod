@@ -337,6 +337,8 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
  .row{grid-template-columns:minmax(0,100px) 1fr 38px 38px 34px;gap:6px}.row>:nth-child(4){display:block}.row>:nth-child(5){display:none}
  .row.s2{grid-template-columns:minmax(0,100px) 1fr 38px 38px}.row.s2>:nth-child(4){display:block}.row.s2>:nth-child(5){display:none}
  .hcard .m{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+table.wrep{min-width:1280px}table.wrep col.c3{width:10.5%}table.wrep col.c4{width:7%}table.wrep col.c5{width:8%}table.wrep col.c6{width:12.5%}table.wrep col.c9{width:112px}
+@media(max-width:760px){table.wrep{min-width:1120px}}
 </style>
 </head>
 <body>
@@ -507,11 +509,11 @@ function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1
 
 function table(list,o){o=o||{};var t=today();
   if(!list.length)return '<div class="empty">Nenhum ticket neste recorte.</div>';
-  var h='<table><colgroup><col class="c1"><col class="c2"><col><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
+  var h='<table'+(o.rep?' class="wrep"':'')+'><colgroup><col class="c1"><col class="c2"><col><col class="c3">'+(o.rep?'<col class="c3">':'')+'<col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th>'+(o.rep?'<th>Relator</th>':'')+'<th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
     (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r">Parado (dias)</th>':"")+'</tr></thead><tbody>';
   list.forEach(function(r){
     h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc("Frente: "+frente(r)+(r.rep?" · Relator: "+r.rep:""))+'">'+
-      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+
+      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+
       (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+(r.est?fh(r.est):'<span class="muted">·</span>')+'</td>'+
       (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
   return h+'</tbody></table>'}
@@ -641,7 +643,7 @@ function render(){
 
   var ndue=S.filter(function(r){return !r.due}).length;
   $("lateHint").textContent=late.length+" tickets abertos com entrega vencida. Outros "+ndue+" não têm Data de entrega e por isso não entram aqui.";
-  $("lateTbl").innerHTML=table(late.slice().sort(function(a,b){return a.due<b.due?-1:1}),{late:true});
+  $("lateTbl").innerHTML=table(late.slice().sort(function(a,b){return a.due<b.due?-1:1}),{late:true,rep:true});
   $("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
   $("hInt").textContent="Interna "+nHi;$("hExt").textContent="Externa "+nHe;
   $("homolTbl").innerHTML=table(hom.filter(function(r){return r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
