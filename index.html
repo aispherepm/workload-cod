@@ -501,6 +501,19 @@ footer{color:var(--foot-tx)}
 .tabs .ftog .fc{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--grad);color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 .tabs .ftog .fc[hidden]{display:none}
 @media(max-width:760px){.tabs .ftog{flex:1 1 100%;justify-content:center;margin-left:0}}
+.fi{display:block;padding:8px 16px 14px}.fi.shut{padding-bottom:8px}
+.fi .fl[hidden]{display:none!important}
+.tabs .fhd{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;padding:6px 0;border:0;border-radius:12px;background:transparent;color:var(--tx);font-size:14px;font-weight:800;text-align:left;box-shadow:none;cursor:pointer}
+.fi.shut .fhd{margin-bottom:0}
+.tabs .fhd:hover{transform:none;background:transparent;color:var(--tx)}
+.fhd .ft{flex:none}
+.fhd .fc{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:linear-gradient(135deg,#46B6FE,#00A3DE);color:#06203B;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.fhd .fc[hidden]{display:none}
+.fhd .fsum{flex:1;min-width:0;font-size:12.5px;font-weight:500;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhd .chev{flex:none;margin-left:auto;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--tile);border:1px solid var(--border2);color:var(--tx);transition:transform .25s,background .15s,border-color .15s}
+.fhd:hover .chev{border-color:var(--brand);color:var(--brand)}
+.fhd[aria-expanded=true] .chev{transform:rotate(180deg)}
+@media(max-width:760px){.tabs .fhd{flex:none}}
 </style>
 </head>
 <body>
@@ -547,8 +560,7 @@ footer{color:var(--foot-tx)}
   <button data-t="cal">Calendário<small>Alocação por dia</small></button>
   <button data-t="late">Atrasados<small><span class="b" id="bLate"></span> tickets</small></button>
   <button data-t="homol">Homologação<small><span class="b" id="bHom"></span> tickets</small></button>
-  <button class="ftog" id="fTog" type="button" aria-controls="fBar" title="Mostrar ou recolher os filtros"><span id="fLbl">Filtros</span><b class="fc" id="fCnt" hidden></b><i aria-hidden="true">▾</i></button>
-  <div class="fi" id="fBar"><div class="fl">
+  <div class="fi" id="fBar"><button class="fhd" id="fTog" type="button" aria-controls="fBody" title="Mostrar ou recolher os filtros"><span class="ft">Filtros</span><b class="fc" id="fCnt" hidden></b><span class="fsum" id="fSum"></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><div class="fl" id="fBody">
     <label>Head<select id="fH"></select></label>
     <label>Cliente<select id="fC"></select></label>
     <label>Ferramenta<select id="fF"></select></label>
@@ -763,6 +775,8 @@ function render(){
   each("#frHead [data-x]",function(el){el.onclick=function(){var m=MX[el.dataset.x];openModal(m[0],m[1])}});
   var nF=["fH","fC","fF","fR","fA","fP","fS"].filter(function(id){return $(id).value}).length;
   $("fClr").disabled=!nF;$("fCnt").hidden=!nF;$("fCnt").textContent=nF;$("fCnt").title=nF+(nF===1?" filtro ativo":" filtros ativos");
+  var FN={fH:"Head",fC:"Cliente",fF:"Ferramenta",fR:"Frente",fA:"Responsável",fP:"Relator",fS:"Status"};
+  $("fSum").textContent=nF?Object.keys(FN).filter(function(id){return $(id).value}).map(function(id){return FN[id]+": "+$(id).value}).join(" · "):"Nenhum filtro aplicado";
 
   /* capacidade */
   var wk=Math.max(+$("cWeek").value||40,1),wks=Math.max(+$("cWeeks").value||4,1),cap=wk*wks;
@@ -835,8 +849,8 @@ each("#tabs button[data-t]",function(b){b.onclick=function(){go(b.dataset.t)}});
 $("gDay").onclick=function(){gran="day";off=0;render()};$("gWeek").onclick=function(){gran="week";off=0;render()};
 $("calPrev").onclick=function(){off-=gran==="day"?1:4;render()};$("calNext").onclick=function(){off+=gran==="day"?1:4;render()};$("calNow").onclick=function(){off=0;render()};
 $("hInt").onclick=function(){homolTab=HOMOL[0];render()};$("hExt").onclick=function(){homolTab=HOMOL[1];render()};
-function setFil(o){$("fBar").hidden=!o;$("fTog").setAttribute("aria-expanded",o?"true":"false");$("fLbl").textContent=o?"Recolher filtros":"Filtros";try{localStorage.setItem("cod-filtros",o?"1":"0")}catch(e){}}
-$("fTog").onclick=function(){setFil($("fBar").hidden)};
+function setFil(o){$("fBody").hidden=!o;$("fBar").classList.toggle("shut",!o);$("fTog").setAttribute("aria-expanded",o?"true":"false");try{localStorage.setItem("cod-filtros",o?"1":"0")}catch(e){}}
+$("fTog").onclick=function(){setFil($("fBody").hidden)};
 (function(){var v=null;try{v=localStorage.getItem("cod-filtros")}catch(e){}setFil(v===null?window.innerWidth>760:v==="1")})();
 $("theme").onclick=function(){setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark")};
 $("mClose").onclick=function(){$("modal").classList.remove("open")};
