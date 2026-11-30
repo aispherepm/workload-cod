@@ -4,6 +4,9 @@
 Uso: python3 scripts/montar_dados.py pagina1.json pagina2.json ...
 Cada arquivo é a resposta de uma busca JQL do conector Atlassian. Grava data.json na pasta atual.
 
+A frente de atuação ("fr") de cada ticket vem do responsável, pelo cadastro em frentes.json.
+O relator ("rep") vem do campo reporter do Jira.
+
 Formatos aceitos (o script detecta sozinho):
 - conector antigo (v1): {"issues": [...]} ou {"issues": {"nodes": [...]}}, campos customfield_* direto em fields
 - conector novo (v2, "Atlassian MCP"): {"data": {"issues": [...]}}, campos personalizados em fields.customFields
@@ -11,7 +14,9 @@ Formatos aceitos (o script detecta sozinho):
 """
 import datetime
 import json
+import os
 import sys
+import unicodedata
 
 CLIENTE, FERRAMENTA, HEAD, INICIO = "customfield_10528", "customfield_10935", "customfield_10936", "customfield_10015"
 MINIMO = 500  # abaixo disso a carga é considerada incompleta
@@ -48,12 +53,29 @@ def data(f, cid):
     return v[:10] if isinstance(v, str) and v else None
 
 
+def chave(nome):
+    """Nome sem acento, em minúsculas e sem espaços sobrando, para comparar planilha e Jira."""
+    sem = unicodedata.normalize("NFKD", nome or "").encode("ascii", "ignore").decode()
+    return " ".join(sem.lower().split())
+
+
+def carregar_frentes():
+    """Lê frentes.json (na raiz do repositório): nome da pessoa -> frente de atuação."""
+    caminho = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frentes.json")
+    if not os.path.exists(caminho):
+        return {}
+    with open(caminho, encoding="utf-8") as fp:
+        dados = json.load(fp)
+    return {chave(n): p["frente"] for p in dados.get("pessoas", []) for n in p.get("nomes", [])}
+
+
 def horas(s):
     return round(s / 3600, 2) if isinstance(s, (int, float)) and s else None
 
 
 def main(arquivos):
     vistos = {}
+    frentes = carregar_frentes()
     for caminho in arquivos:
         with open(caminho, encoding="utf-8") as fp:
             lista = desembrulhar(json.load(fp))
@@ -62,6 +84,8 @@ def main(arquivos):
             vistos[i["key"]] = {
                 "k": i["key"], "s": f.get("summary"), "st": f["status"]["name"], "t": f["issuetype"]["name"],
                 "p": (f.get("priority") or {}).get("name"), "a": (f.get("assignee") or {}).get("displayName"),
+                "fr": frentes.get(chave((f.get("assignee") or {}).get("displayName"))),
+                "rep": (f.get("reporter") or {}).get("displayName"),
                 "due": f.get("duedate"), "start": data(f, INICIO),
                 "est": horas(f.get("timeoriginalestimate")), "spent": horas(f.get("timespent")),
                 "c": opcao(f, CLIENTE), "f": opcao(f, FERRAMENTA), "h": opcao(f, HEAD),

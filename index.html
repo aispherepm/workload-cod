@@ -314,6 +314,19 @@ footer{font-size:11.5px}
  .tabs{flex-wrap:wrap}.tabs button{flex:1 1 30%}.fi{width:100%;min-width:0;padding:8px 10px}.fi select{width:100%}
  .fl{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
  main{padding:10px 10px 14px}.kwrap{padding:12px}.kpi .v{font-size:20px}footer{padding:0 10px 10px}}
+.fi{margin-left:0;flex:1 1 100%;width:100%;padding:8px 14px}
+.fi .fl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:8px 12px;width:100%;align-items:end;flex-wrap:nowrap}
+.fi .fl label{flex-direction:column;align-items:stretch;gap:3px;min-width:0}
+.fi select{width:100%;max-width:none}
+.fi .clr{height:34px;padding:0 14px;white-space:nowrap;border:1px solid var(--cyb);border-radius:8px;background:var(--card);color:var(--brand);font-weight:600;cursor:pointer}
+.fi .clr[disabled]{opacity:.45;cursor:default}
+.frgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.frgrid .hcard{margin-bottom:0}
+.row.grp{cursor:default;background:var(--head-bg);font-weight:600;color:var(--tx);margin-top:6px;border-radius:6px}.row.grp:hover{background:var(--head-bg)}.row.grp .name{font-weight:700}
+#p-frente>.card{margin-bottom:14px}
+table.mx{min-width:0;table-layout:auto}table.mx td.r,table.mx th.r{text-align:right}table.mx td.r[data-x]{cursor:pointer}table.mx td.r[data-x]:hover{background:var(--hover)}
+table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
+@media(max-width:1180px){.fi .fl{grid-template-columns:repeat(3,minmax(0,1fr))}.fi .clr{grid-column:1/-1}}
+@media(max-width:760px){.fi .fl{grid-template-columns:repeat(2,minmax(0,1fr))}.frgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -355,6 +368,7 @@ footer{font-size:11.5px}
 </div>
 <div class="tabs" id="tabs">
   <button data-t="geral">Visão geral<small>Resumo do COD</small></button>
+  <button data-t="frente">Frentes<small>Por frente</small></button>
   <button data-t="cap">Capacidade<small>Horas por dev</small></button>
   <button data-t="cal">Calendário<small>Alocação por dia</small></button>
   <button data-t="late">Atrasados<small><span class="b" id="bLate"></span> tickets</small></button>
@@ -362,7 +376,11 @@ footer{font-size:11.5px}
   <div class="fi"><div class="fl">
     <label>Head<select id="fH"></select></label>
     <label>Cliente<select id="fC"></select></label>
-    <label>Ferramenta<select id="fF"></select></label></div>
+    <label>Ferramenta<select id="fF"></select></label>
+    <label>Frente de atuação<select id="fR"></select></label>
+    <label>Responsável<select id="fA"></select></label>
+    <label>Relator<select id="fP"></select></label>
+    <button class="clr" id="fClr" title="Limpar todos os filtros">Limpar</button></div>
   </div>
 </div>
 
@@ -382,6 +400,14 @@ footer{font-size:11.5px}
     <div class="g-two">
       <div class="card h-list"><div class="hd"><h2>Por cliente</h2></div><div class="bd" id="cliRows"></div></div>
       <div class="card h-list"><div class="hd"><h2>Por ferramenta / plataforma</h2></div><div class="bd" id="ferRows"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-frente">
+    <div class="card"><div class="hd"><div><h2>Carga por frente de atuação</h2><div class="hint" id="frHint"></div></div></div><div class="bd"><div class="frgrid" id="frCards"></div></div></div>
+    <div class="g-main">
+      <div class="card h-resp"><div class="hd"><div><h2>Pessoas por frente</h2><div class="hint">Clique em uma pessoa para ver os tickets.</div></div></div><div class="bd" id="frPeople"></div></div>
+      <div class="card h-resp"><div class="hd"><div><h2>Frente por Head</h2><div class="hint">Tickets abertos. Clique em um número para ver os tickets.</div></div></div><div class="bd" id="frHead"></div></div>
     </div>
   </div>
 
@@ -453,12 +479,15 @@ function est(r){return r.est}
 function group(a,f){var m={};a.forEach(function(r){var k=f(r);(m[k]=m[k]||[]).push(r)});return m}
 function isLate(r,t){return r.due&&r.due<t}
 function who(r){return r.a||NONE}
+var NOFR="Não informado";
+function frente(r){return r.a?(r.fr||NOFR):NONE}
+function frSort(g){return function(a,b){var x=(a===NONE?2:a===NOFR?1:0),y=(b===NONE?2:b===NOFR?1:0);return x-y||g[b].length-g[a].length}}
 function uniq(a,f){var m={};a.forEach(function(r){var v=f(r);if(v)m[v]=1});return Object.keys(m).sort(function(x,y){return x.localeCompare(y,"pt-BR")})}
 function fillSel(id,label,vals){var el=$(id),cur=el.value;
   el.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join("");
   if(vals.indexOf(cur)>=0)el.value=cur}
-function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value;
-  return DATA.issues.filter(function(r){return OPEN.indexOf(r.st)>=0&&r.t!=="Epic"&&(!h||r.h===h)&&(!c||r.c===c)&&(!f||r.f===f)})}
+function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value,fr=$("fR").value,a=$("fA").value,p=$("fP").value;
+  return DATA.issues.filter(function(r){return OPEN.indexOf(r.st)>=0&&r.t!=="Epic"&&(!h||r.h===h)&&(!c||r.c===c)&&(!f||r.f===f)&&(!fr||frente(r)===fr)&&(!a||who(r)===a)&&(!p||r.rep===p)})}
 function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1;
   return '<div class="stack">'+OPEN.map(function(s){var k=(g[s]||[]).length;
     return k?'<span title="'+esc(s)+': '+k+'" style="width:'+(k/n*100)+'%;background:'+COL[s]+'"></span>':""}).join("")+'</div>'}
@@ -468,7 +497,7 @@ function table(list,o){o=o||{};var t=today();
   var h='<table><colgroup><col class="c1"><col class="c2"><col><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
     (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r">Parado (dias)</th>':"")+'</tr></thead><tbody>';
   list.forEach(function(r){
-    h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td>'+
+    h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc("Frente: "+frente(r)+(r.rep?" · Relator: "+r.rep:""))+'">'+
       (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+
       (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+(r.est?fh(r.est):'<span class="muted">·</span>')+'</td>'+
       (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
@@ -520,7 +549,7 @@ function render(){
   $("headCards").innerHTML=Object.keys(GH).sort(function(a,b){return GH[b].length-GH[a].length}).map(function(h){var L=GH[h];
     return '<div class="hcard'+(selH===h?" sel":"")+'" data-h="'+esc(h)+'"><h3>'+esc(h)+'<span>'+uniq(L,function(r){return r.c}).map(esc).join(" · ")+'</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
       L.filter(function(r){return isLate(r,t)}).length+'</b>atrasados</div><div><b>'+uniq(L,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(L)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
-  each(".hcard",function(el){el.onclick=function(){var s=$("fH");s.value=(s.value===el.dataset.h)?"":el.dataset.h;render()}});
+  each("#headCards .hcard",function(el){el.onclick=function(){var s=$("fH");s.value=(s.value===el.dataset.h)?"":el.dataset.h;render()}});
 
   function simple(id,f,lbl){var g=group(S,function(r){return f(r)||"Não informado"}),ks=Object.keys(g).sort(function(a,b){return g[b].length-g[a].length}),m=ks.length?g[ks[0]].length:1;
     $(id).innerHTML='<div class="row s2 th"><div>'+lbl+'</div><div></div><div class="num">Tickets</div><div class="num">Horas</div></div>'+
@@ -528,6 +557,30 @@ function render(){
         return '<div class="row s2" data-k="'+esc(k)+'"><div class="name" title="'+esc(k)+'">'+esc(k)+'</div><div class="bar"><span style="width:'+(L.length/m*100)+'%"></span></div><div class="num">'+L.length+'</div><div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div></div>'}).join("");
     each("#"+id+" .row[data-k]",function(el){el.onclick=function(){openModal(lbl+": "+el.dataset.k,g[el.dataset.k])}})}
   simple("cliRows",function(r){return r.c},"Cliente");simple("ferRows",function(r){return r.f},"Ferramenta");
+
+  /* frentes de atuação */
+  var GF=group(S,frente),fks=Object.keys(GF).sort(frSort(GF)),selF=$("fR").value;
+  var nMap=S.filter(function(r){return r.a&&r.fr}).length,nNo=S.filter(function(r){return r.a&&!r.fr}).length;
+  $("frHint").textContent="A frente vem da subárea do responsável no cadastro do time de tecnologia. "+nMap+" tickets com frente definida, "+nNo+" de pessoas fora do cadastro e "+noA.length+" sem responsável. Clique em um cartão para filtrar o painel.";
+  $("frCards").innerHTML=fks.map(function(k){var L=GF[k],hm=L.filter(function(r){return HOMOL.indexOf(r.st)>=0}).length;
+    return '<div class="hcard'+(selF===k?" sel":"")+'" data-f="'+esc(k)+'"><h3>'+esc(k)+'<span>'+hm+' em homologação</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
+      L.filter(function(r){return isLate(r,t)}).length+'</b>atrasados</div><div><b>'+uniq(L,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(L)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
+  each("#frCards .hcard",function(el){el.onclick=function(){var s=$("fR");s.value=(s.value===el.dataset.f)?"":el.dataset.f;render()}});
+  var FP={},fmx=1;Object.keys(G).forEach(function(n){fmx=Math.max(fmx,G[n].length)});
+  $("frPeople").innerHTML='<div class="row th"><div>Frente e responsável</div><div>Etapa do fluxo</div><div class="num">Tickets</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
+    (fks.length?fks.map(function(k){var L=GF[k],gp=group(L,who),ns=Object.keys(gp).sort(function(a,b){return gp[b].length-gp[a].length}),hh=sum(L,est),ll=L.filter(function(r){return isLate(r,t)}).length;
+      return '<div class="row grp"><div class="name">'+esc(k)+'</div><div></div><div class="num">'+L.length+'</div><div class="num'+(hh?"":" z")+'">'+(hh?fh(hh):"·")+'</div><div class="num'+(ll?" bad":" z")+'">'+(ll||"·")+'</div></div>'+
+        (k===NONE?"":ns.map(function(n){var Q=gp[n],h=sum(Q,est),lt=Q.filter(function(r){return isLate(r,t)}).length;FP[n]=Q;
+          return '<div class="row" data-n="'+esc(n)+'"><div class="name" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(Q.length/fmx*100,2)+'%">'+stack(Q)+'</div></div><div class="num">'+Q.length+
+            '</div><div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""))}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
+  each("#frPeople .row[data-n]",function(el){el.onclick=function(){openModal(el.dataset.n,FP[el.dataset.n])}});
+  var hds=Object.keys(GH).sort(function(a,b){return GH[b].length-GH[a].length}),MX={};
+  function mcell(key,L,ttl){if(!L.length)return '<td class="r"><span class="muted">·</span></td>';MX[key]=[ttl,L];return '<td class="r" data-x="'+esc(key)+'">'+L.length+'</td>'}
+  $("frHead").innerHTML=fks.length?'<table class="mx"><thead><tr><th>Frente</th>'+hds.map(function(h){return '<th class="r" title="'+esc(h)+'">'+esc(h.split(" ")[0])+'</th>'}).join("")+'<th class="r">Total</th></tr></thead><tbody>'+
+    fks.map(function(k,i){return '<tr><td>'+esc(k)+'</td>'+hds.map(function(h,j){return mcell(i+"|"+j,GF[k].filter(function(r){return (r.h||"Sem Head")===h}),k+" · "+h)}).join("")+mcell(i+"|t",GF[k],"Frente: "+k)+'</tr>'}).join("")+
+    '<tr class="tot"><td>Total</td>'+hds.map(function(h,j){return mcell("t|"+j,GH[h],h)}).join("")+mcell("t|t",S,"Tickets abertos")+'</tr></tbody></table>':'<div class="empty">Nenhum ticket neste recorte.</div>';
+  each("#frHead [data-x]",function(el){el.onclick=function(){var m=MX[el.dataset.x];openModal(m[0],m[1])}});
+  $("fClr").disabled=!["fH","fC","fF","fR","fA","fP"].some(function(id){return $(id).value});
 
   /* capacidade */
   var wk=Math.max(+$("cWeek").value||40,1),wks=Math.max(+$("cWeeks").value||4,1),cap=wk*wks;
@@ -578,21 +631,25 @@ function render(){
   $("homolTbl").innerHTML=table(hom.filter(function(r){return r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
 }
 
-function go(t){tab=t;each("#tabs button",function(b){b.className=b.dataset.t===t?"on":""});
+function go(t){tab=t;each("#tabs button[data-t]",function(b){b.className=b.dataset.t===t?"on":""});
   each(".pane",function(p){p.classList.toggle("on",p.id==="p-"+t)});try{history.replaceState(null,"","#"+t)}catch(e){}}
 function setTheme(m){document.documentElement.setAttribute("data-theme",m);$("theme").textContent=m==="dark"?"☀ Claro":"☾ Escuro";try{localStorage.setItem("cod-tema2",m)}catch(e){}}
 function setup(){
   var I=DATA.issues.filter(function(r){return OPEN.indexOf(r.st)>=0&&r.t!=="Epic"});
   fillSel("fH","Todos",uniq(I,function(r){return r.h}));fillSel("fC","Todos",uniq(I,function(r){return r.c}));fillSel("fF","Todas",uniq(I,function(r){return r.f}));
+  var frs=uniq(I,frente).sort(function(a,b){var x=(a===NONE?2:a===NOFR?1:0),y=(b===NONE?2:b===NOFR?1:0);return x-y||a.localeCompare(b,"pt-BR")});
+  fillSel("fR","Todas",frs);var as=uniq(I,function(r){return r.a});if(I.some(function(r){return !r.a}))as.push(NONE);
+  fillSel("fA","Todos",as);fillSel("fP","Todos",uniq(I,function(r){return r.rep}));
   var g=DATA.generatedAt?new Date(DATA.generatedAt):null;
   $("stamp").textContent=g?g.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"sem data";
   $("stamp2").textContent=$("stamp").textContent;$("srcDot").className="dot"+(live?"":" snap");$("srcLbl").textContent=live?"Atualização automática":"Retrato fixo";
   render()}
 
-["fH","fC","fF","cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("change",render)});
+["fH","fC","fF","fR","fA","fP","cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("change",render)});
+$("fClr").onclick=function(){["fH","fC","fF","fR","fA","fP"].forEach(function(id){$(id).value=""});render()};
 ["cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("input",render)});
 each(".cHomol",function(el){el.addEventListener("change",function(){incH=el.checked;each(".cHomol",function(o){o.checked=incH});render()})});
-each("#tabs button",function(b){b.onclick=function(){go(b.dataset.t)}});
+each("#tabs button[data-t]",function(b){b.onclick=function(){go(b.dataset.t)}});
 $("gDay").onclick=function(){gran="day";off=0;render()};$("gWeek").onclick=function(){gran="week";off=0;render()};
 $("calPrev").onclick=function(){off-=gran==="day"?1:4;render()};$("calNext").onclick=function(){off+=gran==="day"?1:4;render()};$("calNow").onclick=function(){off=0;render()};
 $("hInt").onclick=function(){homolTab=HOMOL[0];render()};$("hExt").onclick=function(){homolTab=HOMOL[1];render()};
@@ -604,7 +661,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")$("modal").c
 
 var th="dark";try{th=localStorage.getItem("cod-tema2")||"dark"}catch(e){}
 setTheme(th==="light"?"light":"dark");
-var h0=(location.hash||"").slice(1);go(["geral","cap","cal","late","homol"].indexOf(h0)>=0?h0:"geral");
+var h0=(location.hash||"").slice(1);go(["geral","frente","cap","cal","late","homol"].indexOf(h0)>=0?h0:"geral");
 try{DATA=JSON.parse($("snapshot").textContent)}catch(e){}
 setup();
 /* Se existir um data.json ao lado deste arquivo (gerado pela atualização automática), ele substitui o retrato embutido. */

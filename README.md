@@ -35,3 +35,7 @@ O painel usa a fonte Inter, embutida no `index.html`. É uma fonte de licença l
 - **Horas**: campo Estimativa original.
 - **Calendário**: as horas de cada ticket são divididas igualmente pelos dias úteis entre a Data de início e a Data de entrega. Se só houver uma das datas, o painel usa a estimativa para calcular a duração (8h por dia, com 40h por semana). Tickets com prazo vencido vão para a coluna Em atraso e tickets sem nenhuma data vão para Sem data.
 - **Espaço livre**: capacidade (horas por semana × semanas, ajustável na tela) menos as horas estimadas dos tickets em Pendente, Em andamento e Aguardando PR. Homologação entra na conta se a chave for marcada.
+
+## Frente de atuação
+
+A frente de atuação de cada ticket vem do responsável. O cadastro fica em `frentes.json` (pessoa, frente), montado a partir da planilha do time de tecnologia. Para incluir alguém ou mudar a frente de uma pessoa, edite esse arquivo: a próxima atualização automática já aplica. Quem não está no cadastro aparece como "Não informado".

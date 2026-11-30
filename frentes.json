@@ -1,0 +1,165 @@
+{
+ "_sobre": "Frente de atuação (subárea) de cada pessoa do time de tecnologia, conforme a planilha timetech. Em 'nomes' ficam o nome da planilha e o nome como aparece no Jira. Para incluir ou mudar alguém, edite este arquivo.",
+ "pessoas": [
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Clovis Bleinat",
+    "Clovis Bleinat Junior"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Caique Ferreira Milhomen",
+    "Caique Ferreira Milhomem"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Eduardo Ferreira De Jesus"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Helder Correa",
+    "Hélder Inocêncio Ferreira Corrêa"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Henrique Silva De Souza",
+    "henrique.souza"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Paulo Aparecido Da Silva Junior"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Wesley Pimenta",
+    "Wesley Mendes Pimenta"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Andrés Elías Zapata Monitlla"
+   ]
+  },
+  {
+   "frente": "Backend",
+   "nomes": [
+    "Bruno Silva Saba"
+   ]
+  },
+  {
+   "frente": "IA",
+   "nomes": [
+    "Allan Medeiros",
+    "Allan Pauluk Medeiros"
+   ]
+  },
+  {
+   "frente": "IA",
+   "nomes": [
+    "Erick Bueno Brandão",
+    "Erick Brandão"
+   ]
+  },
+  {
+   "frente": "IA",
+   "nomes": [
+    "Danilo Moreira Marcomini Salve"
+   ]
+  },
+  {
+   "frente": "IA",
+   "nomes": [
+    "Lucas Chaves",
+    "Lucas dos Anjos Chaves"
+   ]
+  },
+  {
+   "frente": "IA",
+   "nomes": [
+    "Lucas Janeiro",
+    "Lucas Luiz de Andrade Silva Janeiro"
+   ]
+  },
+  {
+   "frente": "NOC",
+   "nomes": [
+    "Guilherme Humberto Silva"
+   ]
+  },
+  {
+   "frente": "NOC",
+   "nomes": [
+    "Hebert Batista De Araujo",
+    "hebert.araujo"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Eduardo Pereira Hoths"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "José Renan Alcântara Lopes",
+    "jose.lopes"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Juliana Bravo",
+    "Juliana Bravo Favacho"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Kayque Prado",
+    "Kayque Prado Silva"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Marcos Gabriel Viranda Flor",
+    "Marcos Gabriel"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Thiago Gomes",
+    "Thiago Gomes da Silva"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Rodrigo Rolim",
+    "Rodrigo Oliveira Rolim"
+   ]
+  },
+  {
+   "frente": "Full-Stack",
+   "nomes": [
+    "Samuel Pereira Brandão"
+   ]
+  }
+ ]
+}
