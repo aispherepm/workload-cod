@@ -25,7 +25,10 @@ def main(arquivos):
     for caminho in arquivos:
         with open(caminho, encoding="utf-8") as fp:
             dados = json.load(fp)
-        for i in dados.get("issues", []):
+        lista = dados.get("issues", [])
+        if isinstance(lista, dict):  # formato novo do conector: {"issues": {"nodes": [...]}}
+            lista = lista.get("nodes", [])
+        for i in lista:
             f = i["fields"]
             vistos[i["key"]] = {
                 "k": i["key"], "s": f.get("summary"), "st": f["status"]["name"], "t": f["issuetype"]["name"],
