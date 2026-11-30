@@ -493,6 +493,14 @@ h1{font-weight:800;font-size:20px;letter-spacing:-.02em}
 [data-theme=dark] .cal td.p{background:#102A4E}[data-theme=light] .cal td.p{background:#fff}
 footer{color:var(--foot-tx)}
 ::-webkit-scrollbar-thumb{background:var(--pale);border:2px solid transparent;background-clip:padding-box}
+.fi[hidden]{display:none!important}
+.tabs .ftog{margin-left:auto;display:inline-flex;align-items:center;gap:8px;align-self:center;padding:9px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--nav) 28%,transparent);font-size:13.5px;font-weight:700;color:var(--nav);background:transparent}
+.tabs .ftog:hover{transform:none;border-color:var(--nav);background:rgba(23,51,90,.07)}
+.tabs .ftog i{font-style:normal;font-size:11px;transition:transform .2s}
+.tabs .ftog[aria-expanded=true] i{transform:rotate(180deg)}
+.tabs .ftog .fc{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--grad);color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.tabs .ftog .fc[hidden]{display:none}
+@media(max-width:760px){.tabs .ftog{flex:1 1 100%;justify-content:center;margin-left:0}}
 </style>
 </head>
 <body>
@@ -539,7 +547,8 @@ footer{color:var(--foot-tx)}
   <button data-t="cal">Calendário<small>Alocação por dia</small></button>
   <button data-t="late">Atrasados<small><span class="b" id="bLate"></span> tickets</small></button>
   <button data-t="homol">Homologação<small><span class="b" id="bHom"></span> tickets</small></button>
-  <div class="fi"><div class="fl">
+  <button class="ftog" id="fTog" type="button" aria-controls="fBar" title="Mostrar ou recolher os filtros"><span id="fLbl">Filtros</span><b class="fc" id="fCnt" hidden></b><i aria-hidden="true">▾</i></button>
+  <div class="fi" id="fBar"><div class="fl">
     <label>Head<select id="fH"></select></label>
     <label>Cliente<select id="fC"></select></label>
     <label>Ferramenta<select id="fF"></select></label>
@@ -752,7 +761,8 @@ function render(){
     fks.map(function(k,i){return '<tr><td>'+esc(k)+'</td>'+hds.map(function(h,j){return mcell(i+"|"+j,GF[k].filter(function(r){return (r.h||"Sem Head")===h}),k+" · "+h)}).join("")+mcell(i+"|t",GF[k],"Frente: "+k)+'</tr>'}).join("")+
     '<tr class="tot"><td>Total</td>'+hds.map(function(h,j){return mcell("t|"+j,GH[h],h)}).join("")+mcell("t|t",S,"Tickets abertos")+'</tr></tbody></table>':'<div class="empty">Nenhum ticket neste recorte.</div>';
   each("#frHead [data-x]",function(el){el.onclick=function(){var m=MX[el.dataset.x];openModal(m[0],m[1])}});
-  $("fClr").disabled=!["fH","fC","fF","fR","fA","fP","fS"].some(function(id){return $(id).value});
+  var nF=["fH","fC","fF","fR","fA","fP","fS"].filter(function(id){return $(id).value}).length;
+  $("fClr").disabled=!nF;$("fCnt").hidden=!nF;$("fCnt").textContent=nF;$("fCnt").title=nF+(nF===1?" filtro ativo":" filtros ativos");
 
   /* capacidade */
   var wk=Math.max(+$("cWeek").value||40,1),wks=Math.max(+$("cWeeks").value||4,1),cap=wk*wks;
@@ -825,6 +835,9 @@ each("#tabs button[data-t]",function(b){b.onclick=function(){go(b.dataset.t)}});
 $("gDay").onclick=function(){gran="day";off=0;render()};$("gWeek").onclick=function(){gran="week";off=0;render()};
 $("calPrev").onclick=function(){off-=gran==="day"?1:4;render()};$("calNext").onclick=function(){off+=gran==="day"?1:4;render()};$("calNow").onclick=function(){off=0;render()};
 $("hInt").onclick=function(){homolTab=HOMOL[0];render()};$("hExt").onclick=function(){homolTab=HOMOL[1];render()};
+function setFil(o){$("fBar").hidden=!o;$("fTog").setAttribute("aria-expanded",o?"true":"false");$("fLbl").textContent=o?"Recolher filtros":"Filtros";try{localStorage.setItem("cod-filtros",o?"1":"0")}catch(e){}}
+$("fTog").onclick=function(){setFil($("fBar").hidden)};
+(function(){var v=null;try{v=localStorage.getItem("cod-filtros")}catch(e){}setFil(v===null?window.innerWidth>760:v==="1")})();
 $("theme").onclick=function(){setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark")};
 $("mClose").onclick=function(){$("modal").classList.remove("open")};
 $("modal").onclick=function(e){if(e.target===$("modal"))$("modal").classList.remove("open")};
