@@ -17,7 +17,7 @@
   --border:rgba(255,255,255,.07);--border2:rgba(0,194,224,.25);--cyb:rgba(0,194,224,.25);--cyg:rgba(0,194,224,.12);
   --tx:#e8f4fb;--tx2:#9ab5cc;--tx3:#6b8db5;--head:#2B8FE0;--num:#2B8FE0;--nav:#9ab5cc;--brand:#2B8FE0;--pale:#35557c;--yellow:#e8a020;
   --ok:#22c78a;--warn:#e8a020;--warn-tx:#e8a020;--err:#e03c3c;--err-tx:#ff6b6b;--link:#2B8FE0;
-  --s-pend:#46648a;--s-and:#2B8FE0;--s-pr:#e8a020;--s-hi:#00c2e0;--s-he:#22c78a;
+  --s-pend:#46648a;--s-and:#2B8FE0;--s-pr:#e8a020;--s-hi:#00c2e0;--s-he:#22c78a;--s-done:#9b8cff;
   --note:rgba(240,165,0,.10);--foot:transparent;--foot-tx:#6b8db5;--img-op:.22;
   --shadow:none;--head-shadow:none;--scrim:rgba(4,9,18,.78);
   --font:'Inter','Segoe UI',system-ui,sans-serif;--mono:var(--font);
@@ -28,7 +28,7 @@
   --border:rgba(13,27,42,.08);--border2:rgba(0,119,168,.22);--cyb:rgba(0,119,168,.22);--cyg:rgba(0,119,168,.08);
   --tx:#0d1b2a;--tx2:#4a6378;--tx3:#8fa3b3;--head:#0077a8;--num:#0077a8;--nav:#4a6378;--brand:#0077a8;--pale:#b9cfe0;--yellow:#c47d00;
   --ok:#00916a;--warn:#c47d00;--warn-tx:#c47d00;--err:#c0392b;--err-tx:#c0392b;--link:#0077a8;
-  --s-pend:#b3c2d1;--s-and:#0077a8;--s-pr:#c47d00;--s-hi:#3fb3d1;--s-he:#00916a;
+  --s-pend:#b3c2d1;--s-and:#0077a8;--s-pr:#c47d00;--s-hi:#3fb3d1;--s-he:#00916a;--s-done:#6a5acd;
   --note:rgba(196,125,0,.09);--foot-tx:#8fa3b3;--img-op:.13;--scrim:rgba(13,27,42,.5);
 }
 *{box-sizing:border-box}
@@ -327,6 +327,16 @@ table.mx{min-width:0;table-layout:auto}table.mx td.r,table.mx th.r{text-align:ri
 table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
 @media(max-width:1180px){.fi .fl{grid-template-columns:repeat(3,minmax(0,1fr))}.fi .clr{grid-column:1/-1}}
 @media(max-width:760px){.fi .fl{grid-template-columns:repeat(2,minmax(0,1fr))}.frgrid{grid-template-columns:1fr}}
+.kpis{grid-template-columns:repeat(7,1fr)}
+.row{grid-template-columns:230px 1fr 64px 64px 64px 64px}.row.s2{grid-template-columns:230px 1fr 64px 64px 64px}
+.hcard .m{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.hcard .m div{letter-spacing:.02em}
+.num.dn{color:var(--s-done)}
+.fi .fl{grid-template-columns:repeat(7,minmax(0,1fr)) auto}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(4,1fr)}.fi .fl{grid-template-columns:repeat(4,minmax(0,1fr))}.fi .clr{grid-column:auto}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.fi .fl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .row{grid-template-columns:minmax(0,100px) 1fr 38px 38px 34px;gap:6px}.row>:nth-child(4){display:block}.row>:nth-child(5){display:none}
+ .row.s2{grid-template-columns:minmax(0,100px) 1fr 38px 38px}.row.s2>:nth-child(4){display:block}.row.s2>:nth-child(5){display:none}
+ .hcard .m{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
 </style>
 </head>
 <body>
@@ -380,6 +390,7 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
     <label>Frente de atuação<select id="fR"></select></label>
     <label>Responsável<select id="fA"></select></label>
     <label>Relator<select id="fP"></select></label>
+    <label>Status<select id="fS"><option value="">Abertos e concluídos</option><option value="open">Só abertos</option><option value="done">Só concluídos</option><option>Pendente</option><option>Em andamento</option><option>Aguardando PR</option><option>Homologação interna</option><option>Homologação externa</option></select></label>
     <button class="clr" id="fClr" title="Limpar todos os filtros">Limpar</button></div>
   </div>
 </div>
@@ -389,7 +400,7 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
     <div class="kwrap"><h2>Visão executiva · Carga de trabalho</h2><div class="kpis" id="kpis"></div></div>
     <div class="g-main">
       <div class="card h-resp">
-        <div class="hd"><div><h2>Tickets abertos por responsável</h2><div class="hint">Clique em uma pessoa para ver os tickets.</div></div><div class="legend" id="legend"></div></div>
+        <div class="hd"><div><h2>Tickets por responsável</h2><div class="hint">Clique em uma pessoa para ver os tickets.</div></div><div class="legend" id="legend"></div></div>
         <div class="bd" id="respRows"></div>
       </div>
       <div class="card h-resp">
@@ -407,7 +418,7 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
     <div class="card"><div class="hd"><div><h2>Carga por frente de atuação</h2><div class="hint" id="frHint"></div></div></div><div class="bd"><div class="frgrid" id="frCards"></div></div></div>
     <div class="g-main">
       <div class="card h-resp"><div class="hd"><div><h2>Pessoas por frente</h2><div class="hint">Clique em uma pessoa para ver os tickets.</div></div></div><div class="bd" id="frPeople"></div></div>
-      <div class="card h-resp"><div class="hd"><div><h2>Frente por Head</h2><div class="hint">Tickets abertos. Clique em um número para ver os tickets.</div></div></div><div class="bd" id="frHead"></div></div>
+      <div class="card h-resp"><div class="hd"><div><h2>Frente por Head</h2><div class="hint">Só tickets abertos. Clique em um número para ver os tickets.</div></div></div><div class="bd" id="frHead"></div></div>
     </div>
   </div>
 
@@ -446,7 +457,7 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
     <div class="bd flush" id="homolTbl"></div>
   </div></div>
 </main>
-<footer><span>Deep · TURN-ON DATA · deep.com.br<span class="only-s"> · Jira em <span id="stamp2"></span></span></span><span>Uso interno. Abertos: Pendente, Em andamento, Aguardando PR e Homologação. Epics não entram na contagem.</span></footer>
+<footer><span>Deep · TURN-ON DATA · deep.com.br<span class="only-s"> · Jira em <span id="stamp2"></span></span></span><span>Uso interno. Abertos: Pendente, Em andamento, Aguardando PR e Homologação. Concluídos aparecem à parte e não contam como carga, horas ou atraso. Epics e cancelados não entram na contagem.</span></footer>
 
 <div class="modal" id="modal"><div class="card">
   <div class="hd"><div><h2 id="mTitle"></h2><div class="hint" id="mSub"></div></div><button id="mClose">Fechar</button></div>
@@ -460,6 +471,8 @@ table.mx tr.tot td{font-weight:700;border-top:1px solid var(--border2)}
 var JIRA="https://deepcenter.atlassian.net/browse/";
 var OPEN=["Pendente","Em andamento","Aguardando PR","Homologação interna","Homologação externa"];
 var COL={"Pendente":"var(--s-pend)","Em andamento":"var(--s-and)","Aguardando PR":"var(--s-pr)","Homologação interna":"var(--s-hi)","Homologação externa":"var(--s-he)"};
+var DONE="Concluído",ALLST=OPEN.concat([DONE]);COL[DONE]="var(--s-done)";
+function isOpen(r){return OPEN.indexOf(r.st)>=0}function isDone(r){return r.st===DONE}
 var HOMOL=["Homologação interna","Homologação externa"],NONE="Sem responsável",WD=["dom","seg","ter","qua","qui","sex","sáb"];
 var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],tab="geral",gran="day",off=0,incH=false;
 var $=function(id){return document.getElementById(id)};
@@ -477,7 +490,7 @@ function fh(n){return (Math.round(n*10)/10).toLocaleString("pt-BR")+"h"}
 function sum(a,f){var t=0;for(var i=0;i<a.length;i++)t+=f(a[i])||0;return t}
 function est(r){return r.est}
 function group(a,f){var m={};a.forEach(function(r){var k=f(r);(m[k]=m[k]||[]).push(r)});return m}
-function isLate(r,t){return r.due&&r.due<t}
+function isLate(r,t){return r.due&&r.due<t&&r.st!=="Concluído"}
 function who(r){return r.a||NONE}
 var NOFR="Não informado";
 function frente(r){return r.a?(r.fr||NOFR):NONE}
@@ -486,10 +499,10 @@ function uniq(a,f){var m={};a.forEach(function(r){var v=f(r);if(v)m[v]=1});retur
 function fillSel(id,label,vals){var el=$(id),cur=el.value;
   el.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join("");
   if(vals.indexOf(cur)>=0)el.value=cur}
-function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value,fr=$("fR").value,a=$("fA").value,p=$("fP").value;
-  return DATA.issues.filter(function(r){return OPEN.indexOf(r.st)>=0&&r.t!=="Epic"&&(!h||r.h===h)&&(!c||r.c===c)&&(!f||r.f===f)&&(!fr||frente(r)===fr)&&(!a||who(r)===a)&&(!p||r.rep===p)})}
+function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value,fr=$("fR").value,a=$("fA").value,p=$("fP").value,sv=$("fS").value,ST=!sv?ALLST:sv==="open"?OPEN:sv==="done"?[DONE]:[sv];
+  return DATA.issues.filter(function(r){return ST.indexOf(r.st)>=0&&r.t!=="Epic"&&(!h||r.h===h)&&(!c||r.c===c)&&(!f||r.f===f)&&(!fr||frente(r)===fr)&&(!a||who(r)===a)&&(!p||r.rep===p)})}
 function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1;
-  return '<div class="stack">'+OPEN.map(function(s){var k=(g[s]||[]).length;
+  return '<div class="stack">'+ALLST.map(function(s){var k=(g[s]||[]).length;
     return k?'<span title="'+esc(s)+': '+k+'" style="width:'+(k/n*100)+'%;background:'+COL[s]+'"></span>':""}).join("")+'</div>'}
 
 function table(list,o){o=o||{};var t=today();
@@ -504,7 +517,7 @@ function table(list,o){o=o||{};var t=today();
   return h+'</tbody></table>'}
 function openModal(title,list){$("mTitle").textContent=title;
   $("mSub").textContent=list.length+(list.length===1?" ticket":" tickets")+" · "+fh(sum(list,est))+" estimadas";
-  $("mTbl").innerHTML=table(list.slice().sort(function(a,b){return OPEN.indexOf(a.st)-OPEN.indexOf(b.st)}));
+  $("mTbl").innerHTML=table(list.slice().sort(function(a,b){return ALLST.indexOf(a.st)-ALLST.indexOf(b.st)}));
   $("modal").classList.add("open")}
 
 /* distribui cada ticket nos dias úteis entre início e entrega */
@@ -522,7 +535,9 @@ function plan(A,dayCap,t){var P={};
 
 var MODALS={};
 function render(){
-  var S=scoped(),t=today();
+  var SA=scoped(),S=SA.filter(isOpen),DN=SA.filter(isDone),t=today();
+  function nd(L){return L.filter(isDone).length}function op(L){return L.filter(isOpen)}
+  function dcell(n){return '<div class="num'+(n?" dn":" z")+'">'+(n||"·")+'</div>'}
   var late=S.filter(function(r){return isLate(r,t)}),hom=S.filter(function(r){return HOMOL.indexOf(r.st)>=0});
   var noA=S.filter(function(r){return !r.a}),withE=S.filter(est),hours=sum(S,est),cov=S.length?Math.round(withE.length/S.length*100):0;
   var nHi=hom.filter(function(r){return r.st===HOMOL[0]}).length,nHe=hom.length-nHi;
@@ -532,55 +547,56 @@ function render(){
     ["Sem responsável",noA.length,"precisam de dono","var(--warn)",noA,"Tickets sem responsável"],
     ["Atrasados",late.length,"entrega vencida","var(--err-tx)","late"],
     ["Em homologação",hom.length,nHi+" interna · "+nHe+" externa","var(--s-hi)","homol"],
+    ["Concluídos",DN.length,uniq(DN,function(r){return r.a}).length+" pessoas","var(--s-done)",DN,"Tickets concluídos"],
     ["Horas estimadas",fh(hours),"nos tickets abertos","var(--brand)",withE,"Tickets com estimativa"],
     ["Com estimativa",cov+"%",withE.length+" de "+S.length+" tickets",cov<50?"var(--warn)":"var(--ok)",S.filter(function(r){return !r.est}),"Tickets sem estimativa de horas"]];
   $("kpis").innerHTML=K.map(function(k,i){return '<div class="kpi" data-i="'+i+'" style="--c:'+k[3]+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="d">'+k[2]+'</div></div>'}).join("");
   each(".kpi",function(el){el.onclick=function(){var k=K[+el.dataset.i];if(typeof k[4]==="string")go(k[4]);else openModal(k[5],k[4])}});
-  $("legend").innerHTML=OPEN.map(function(s){return '<span><i style="background:'+COL[s]+'"></i>'+s+'</span>'}).join("");
+  $("legend").innerHTML=ALLST.map(function(s){return '<span><i style="background:'+COL[s]+'"></i>'+s+'</span>'}).join("");
 
-  var G=group(S,who),names=Object.keys(G).sort(function(a,b){return G[b].length-G[a].length}),mx=names.length?G[names[0]].length:1;
-  $("respRows").innerHTML='<div class="row th"><div>Responsável</div><div>Etapa do fluxo</div><div class="num">Tickets</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
-    (names.length?names.map(function(n){var L=G[n],h=sum(L,est),lt=L.filter(function(r){return isLate(r,t)}).length;
-      return '<div class="row" data-n="'+esc(n)+'"><div class="name'+(n===NONE?" none":"")+'" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(L.length/mx*100,2)+'%">'+stack(L)+'</div></div><div class="num">'+L.length+
-        '</div><div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
+  var G=group(SA,who),names=Object.keys(G).sort(function(a,b){return op(G[b]).length-op(G[a]).length||G[b].length-G[a].length}),mx=1;names.forEach(function(n){mx=Math.max(mx,G[n].length)});
+  $("respRows").innerHTML='<div class="row th"><div>Responsável</div><div>Etapa do fluxo</div><div class="num">Abertos</div><div class="num">Concl.</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
+    (names.length?names.map(function(n){var L=G[n],O=op(L),h=sum(O,est),lt=L.filter(function(r){return isLate(r,t)}).length;
+      return '<div class="row" data-n="'+esc(n)+'"><div class="name'+(n===NONE?" none":"")+'" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(L.length/mx*100,2)+'%">'+stack(L)+'</div></div><div class="num'+(O.length?"":" z")+'">'+(O.length||"·")+
+        '</div>'+dcell(nd(L))+'<div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
   each("#respRows .row[data-n]",function(el){el.onclick=function(){openModal(el.dataset.n,G[el.dataset.n])}});
 
-  var GH=group(S,function(r){return r.h||"Sem Head"}),selH=$("fH").value;
-  $("headCards").innerHTML=Object.keys(GH).sort(function(a,b){return GH[b].length-GH[a].length}).map(function(h){var L=GH[h];
-    return '<div class="hcard'+(selH===h?" sel":"")+'" data-h="'+esc(h)+'"><h3>'+esc(h)+'<span>'+uniq(L,function(r){return r.c}).map(esc).join(" · ")+'</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
-      L.filter(function(r){return isLate(r,t)}).length+'</b>atrasados</div><div><b>'+uniq(L,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(L)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
+  var GHA=group(SA,function(r){return r.h||"Sem Head"}),GH={},selH=$("fH").value;Object.keys(GHA).forEach(function(h){GH[h]=op(GHA[h])});
+  $("headCards").innerHTML=Object.keys(GHA).sort(function(a,b){return GH[b].length-GH[a].length||GHA[b].length-GHA[a].length}).map(function(h){var LA=GHA[h],L=GH[h];
+    return '<div class="hcard'+(selH===h?" sel":"")+'" data-h="'+esc(h)+'"><h3>'+esc(h)+'<span>'+uniq(LA,function(r){return r.c}).map(esc).join(" · ")+'</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b style="color:var(--s-done)">'+nd(LA)+'</b>concl.</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
+      L.filter(function(r){return isLate(r,t)}).length+'</b>atras.</div><div><b>'+uniq(L,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(LA)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
   each("#headCards .hcard",function(el){el.onclick=function(){var s=$("fH");s.value=(s.value===el.dataset.h)?"":el.dataset.h;render()}});
 
-  function simple(id,f,lbl){var g=group(S,function(r){return f(r)||"Não informado"}),ks=Object.keys(g).sort(function(a,b){return g[b].length-g[a].length}),m=ks.length?g[ks[0]].length:1;
-    $(id).innerHTML='<div class="row s2 th"><div>'+lbl+'</div><div></div><div class="num">Tickets</div><div class="num">Horas</div></div>'+
-      ks.map(function(k){var L=g[k],h=sum(L,est);
-        return '<div class="row s2" data-k="'+esc(k)+'"><div class="name" title="'+esc(k)+'">'+esc(k)+'</div><div class="bar"><span style="width:'+(L.length/m*100)+'%"></span></div><div class="num">'+L.length+'</div><div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div></div>'}).join("");
+  function simple(id,f,lbl){var g=group(SA,function(r){return f(r)||"Não informado"}),ks=Object.keys(g).sort(function(a,b){return op(g[b]).length-op(g[a]).length||g[b].length-g[a].length}),m=1;ks.forEach(function(k){m=Math.max(m,g[k].length)});
+    $(id).innerHTML='<div class="row s2 th"><div>'+lbl+'</div><div></div><div class="num">Abertos</div><div class="num">Concl.</div><div class="num">Horas</div></div>'+
+      ks.map(function(k){var L=g[k],O=op(L),h=sum(O,est);
+        return '<div class="row s2" data-k="'+esc(k)+'"><div class="name" title="'+esc(k)+'">'+esc(k)+'</div><div><div style="width:'+Math.max(L.length/m*100,2)+'%">'+stack(L)+'</div></div><div class="num'+(O.length?"":" z")+'">'+(O.length||"·")+'</div>'+dcell(nd(L))+'<div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div></div>'}).join("");
     each("#"+id+" .row[data-k]",function(el){el.onclick=function(){openModal(lbl+": "+el.dataset.k,g[el.dataset.k])}})}
   simple("cliRows",function(r){return r.c},"Cliente");simple("ferRows",function(r){return r.f},"Ferramenta");
 
   /* frentes de atuação */
-  var GF=group(S,frente),fks=Object.keys(GF).sort(frSort(GF)),selF=$("fR").value;
+  var GFA=group(SA,frente),GF={},selF=$("fR").value;Object.keys(GFA).forEach(function(k){GF[k]=op(GFA[k])});var fks=Object.keys(GFA).sort(frSort(GF));
   var nMap=S.filter(function(r){return r.a&&r.fr}).length,nNo=S.filter(function(r){return r.a&&!r.fr}).length;
   $("frHint").textContent="A frente vem da subárea do responsável no cadastro do time de tecnologia. "+nMap+" tickets com frente definida, "+nNo+" de pessoas fora do cadastro e "+noA.length+" sem responsável. Clique em um cartão para filtrar o painel.";
-  $("frCards").innerHTML=fks.map(function(k){var L=GF[k],hm=L.filter(function(r){return HOMOL.indexOf(r.st)>=0}).length;
-    return '<div class="hcard'+(selF===k?" sel":"")+'" data-f="'+esc(k)+'"><h3>'+esc(k)+'<span>'+hm+' em homologação</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
-      L.filter(function(r){return isLate(r,t)}).length+'</b>atrasados</div><div><b>'+uniq(L,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(L)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
+  $("frCards").innerHTML=fks.map(function(k){var L=GF[k],LA=GFA[k],hm=L.filter(function(r){return HOMOL.indexOf(r.st)>=0}).length;
+    return '<div class="hcard'+(selF===k?" sel":"")+'" data-f="'+esc(k)+'"><h3>'+esc(k)+'<span>'+hm+' em homologação</span></h3><div class="m"><div><b>'+L.length+'</b>abertos</div><div><b style="color:var(--s-done)">'+nd(LA)+'</b>concl.</div><div><b>'+fh(sum(L,est))+'</b>horas</div><div><b style="color:var(--err-tx)">'+
+      L.filter(function(r){return isLate(r,t)}).length+'</b>atras.</div><div><b>'+uniq(LA,function(r){return r.a}).length+'</b>pessoas</div></div>'+stack(LA)+'</div>'}).join("")||'<div class="empty">Nenhum ticket neste recorte.</div>';
   each("#frCards .hcard",function(el){el.onclick=function(){var s=$("fR");s.value=(s.value===el.dataset.f)?"":el.dataset.f;render()}});
   var FP={},fmx=1;Object.keys(G).forEach(function(n){fmx=Math.max(fmx,G[n].length)});
-  $("frPeople").innerHTML='<div class="row th"><div>Frente e responsável</div><div>Etapa do fluxo</div><div class="num">Tickets</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
-    (fks.length?fks.map(function(k){var L=GF[k],gp=group(L,who),ns=Object.keys(gp).sort(function(a,b){return gp[b].length-gp[a].length}),hh=sum(L,est),ll=L.filter(function(r){return isLate(r,t)}).length;
-      return '<div class="row grp"><div class="name">'+esc(k)+'</div><div></div><div class="num">'+L.length+'</div><div class="num'+(hh?"":" z")+'">'+(hh?fh(hh):"·")+'</div><div class="num'+(ll?" bad":" z")+'">'+(ll||"·")+'</div></div>'+
-        (k===NONE?"":ns.map(function(n){var Q=gp[n],h=sum(Q,est),lt=Q.filter(function(r){return isLate(r,t)}).length;FP[n]=Q;
-          return '<div class="row" data-n="'+esc(n)+'"><div class="name" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(Q.length/fmx*100,2)+'%">'+stack(Q)+'</div></div><div class="num">'+Q.length+
-            '</div><div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""))}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
+  $("frPeople").innerHTML='<div class="row th"><div>Frente e responsável</div><div>Etapa do fluxo</div><div class="num">Abertos</div><div class="num">Concl.</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
+    (fks.length?fks.map(function(k){var L=GF[k],gp=group(GFA[k],who),ns=Object.keys(gp).sort(function(a,b){return op(gp[b]).length-op(gp[a]).length||gp[b].length-gp[a].length}),hh=sum(L,est),ll=L.filter(function(r){return isLate(r,t)}).length;
+      return '<div class="row grp"><div class="name">'+esc(k)+'</div><div></div><div class="num">'+L.length+'</div>'+dcell(nd(GFA[k]))+'<div class="num'+(hh?"":" z")+'">'+(hh?fh(hh):"·")+'</div><div class="num'+(ll?" bad":" z")+'">'+(ll||"·")+'</div></div>'+
+        (k===NONE?"":ns.map(function(n){var Q=gp[n],QO=op(Q),h=sum(QO,est),lt=Q.filter(function(r){return isLate(r,t)}).length;FP[n]=Q;
+          return '<div class="row" data-n="'+esc(n)+'"><div class="name" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(Q.length/fmx*100,2)+'%">'+stack(Q)+'</div></div><div class="num'+(QO.length?"":" z")+'">'+(QO.length||"·")+
+            '</div>'+dcell(nd(Q))+'<div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""))}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
   each("#frPeople .row[data-n]",function(el){el.onclick=function(){openModal(el.dataset.n,FP[el.dataset.n])}});
-  var hds=Object.keys(GH).sort(function(a,b){return GH[b].length-GH[a].length}),MX={};
+  var hds=Object.keys(GH).filter(function(h){return GH[h].length}).sort(function(a,b){return GH[b].length-GH[a].length}),MX={};fks=fks.filter(function(k){return GF[k].length});
   function mcell(key,L,ttl){if(!L.length)return '<td class="r"><span class="muted">·</span></td>';MX[key]=[ttl,L];return '<td class="r" data-x="'+esc(key)+'">'+L.length+'</td>'}
-  $("frHead").innerHTML=fks.length?'<table class="mx"><thead><tr><th>Frente</th>'+hds.map(function(h){return '<th class="r" title="'+esc(h)+'">'+esc(h.split(" ")[0])+'</th>'}).join("")+'<th class="r">Total</th></tr></thead><tbody>'+
+  $("frHead").innerHTML=fks.length?'<table class="mx"><thead><tr><th>Frente</th>'+hds.map(function(h){return '<th class="r" title="'+esc(h)+'">'+esc(h==="Sem Head"?h:h.split(" ")[0])+'</th>'}).join("")+'<th class="r">Total</th></tr></thead><tbody>'+
     fks.map(function(k,i){return '<tr><td>'+esc(k)+'</td>'+hds.map(function(h,j){return mcell(i+"|"+j,GF[k].filter(function(r){return (r.h||"Sem Head")===h}),k+" · "+h)}).join("")+mcell(i+"|t",GF[k],"Frente: "+k)+'</tr>'}).join("")+
     '<tr class="tot"><td>Total</td>'+hds.map(function(h,j){return mcell("t|"+j,GH[h],h)}).join("")+mcell("t|t",S,"Tickets abertos")+'</tr></tbody></table>':'<div class="empty">Nenhum ticket neste recorte.</div>';
   each("#frHead [data-x]",function(el){el.onclick=function(){var m=MX[el.dataset.x];openModal(m[0],m[1])}});
-  $("fClr").disabled=!["fH","fC","fF","fR","fA","fP"].some(function(id){return $(id).value});
+  $("fClr").disabled=!["fH","fC","fF","fR","fA","fP","fS"].some(function(id){return $(id).value});
 
   /* capacidade */
   var wk=Math.max(+$("cWeek").value||40,1),wks=Math.max(+$("cWeeks").value||4,1),cap=wk*wks;
@@ -623,8 +639,8 @@ function render(){
   each("#calBody [data-m]",function(el){el.onclick=function(){var m=MODALS[el.dataset.m];openModal(m[0],m[1])}});
   $("gDay").className=gran==="day"?"on":"";$("gWeek").className=gran==="week"?"on":"";
 
-  var nd=S.filter(function(r){return !r.due}).length;
-  $("lateHint").textContent=late.length+" tickets abertos com entrega vencida. Outros "+nd+" não têm Data de entrega e por isso não entram aqui.";
+  var ndue=S.filter(function(r){return !r.due}).length;
+  $("lateHint").textContent=late.length+" tickets abertos com entrega vencida. Outros "+ndue+" não têm Data de entrega e por isso não entram aqui.";
   $("lateTbl").innerHTML=table(late.slice().sort(function(a,b){return a.due<b.due?-1:1}),{late:true});
   $("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
   $("hInt").textContent="Interna "+nHi;$("hExt").textContent="Externa "+nHe;
@@ -635,7 +651,7 @@ function go(t){tab=t;each("#tabs button[data-t]",function(b){b.className=b.datas
   each(".pane",function(p){p.classList.toggle("on",p.id==="p-"+t)});try{history.replaceState(null,"","#"+t)}catch(e){}}
 function setTheme(m){document.documentElement.setAttribute("data-theme",m);$("theme").textContent=m==="dark"?"☀ Claro":"☾ Escuro";try{localStorage.setItem("cod-tema2",m)}catch(e){}}
 function setup(){
-  var I=DATA.issues.filter(function(r){return OPEN.indexOf(r.st)>=0&&r.t!=="Epic"});
+  var I=DATA.issues.filter(function(r){return ALLST.indexOf(r.st)>=0&&r.t!=="Epic"});
   fillSel("fH","Todos",uniq(I,function(r){return r.h}));fillSel("fC","Todos",uniq(I,function(r){return r.c}));fillSel("fF","Todas",uniq(I,function(r){return r.f}));
   var frs=uniq(I,frente).sort(function(a,b){var x=(a===NONE?2:a===NOFR?1:0),y=(b===NONE?2:b===NOFR?1:0);return x-y||a.localeCompare(b,"pt-BR")});
   fillSel("fR","Todas",frs);var as=uniq(I,function(r){return r.a});if(I.some(function(r){return !r.a}))as.push(NONE);
@@ -645,8 +661,8 @@ function setup(){
   $("stamp2").textContent=$("stamp").textContent;$("srcDot").className="dot"+(live?"":" snap");$("srcLbl").textContent=live?"Atualização automática":"Retrato fixo";
   render()}
 
-["fH","fC","fF","fR","fA","fP","cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("change",render)});
-$("fClr").onclick=function(){["fH","fC","fF","fR","fA","fP"].forEach(function(id){$(id).value=""});render()};
+["fH","fC","fF","fR","fA","fP","fS","cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("change",render)});
+$("fClr").onclick=function(){["fH","fC","fF","fR","fA","fP","fS"].forEach(function(id){$(id).value=""});render()};
 ["cWeek","cWeeks"].forEach(function(id){$(id).addEventListener("input",render)});
 each(".cHomol",function(el){el.addEventListener("change",function(){incH=el.checked;each(".cHomol",function(o){o.checked=incH});render()})});
 each("#tabs button[data-t]",function(b){b.onclick=function(){go(b.dataset.t)}});
