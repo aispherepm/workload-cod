@@ -392,7 +392,7 @@ table.wrep{min-width:1280px}table.wrep col.c3{width:10.5%}table.wrep col.c4{widt
     <label>Frente de atuação<select id="fR"></select></label>
     <label>Responsável<select id="fA"></select></label>
     <label>Relator<select id="fP"></select></label>
-    <label>Status<select id="fS"><option value="">Abertos e concluídos</option><option value="open">Só abertos</option><option value="done">Só concluídos</option><option>Pendente</option><option>Em andamento</option><option>Aguardando PR</option><option>Homologação interna</option><option>Homologação externa</option></select></label>
+    <label>Status<select id="fS"><option value="">Todos</option><option>Pendente</option><option>Em andamento</option><option>Aguardando PR</option><option>Homologação interna</option><option>Homologação externa</option><option>Concluído</option></select></label>
     <button class="clr" id="fClr" title="Limpar todos os filtros">Limpar</button></div>
   </div>
 </div>
@@ -501,7 +501,7 @@ function uniq(a,f){var m={};a.forEach(function(r){var v=f(r);if(v)m[v]=1});retur
 function fillSel(id,label,vals){var el=$(id),cur=el.value;
   el.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join("");
   if(vals.indexOf(cur)>=0)el.value=cur}
-function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value,fr=$("fR").value,a=$("fA").value,p=$("fP").value,sv=$("fS").value,ST=!sv?ALLST:sv==="open"?OPEN:sv==="done"?[DONE]:[sv];
+function scoped(){var h=$("fH").value,c=$("fC").value,f=$("fF").value,fr=$("fR").value,a=$("fA").value,p=$("fP").value,sv=$("fS").value,ST=sv?[sv]:ALLST;
   return DATA.issues.filter(function(r){return ST.indexOf(r.st)>=0&&r.t!=="Epic"&&(!h||r.h===h)&&(!c||r.c===c)&&(!f||r.f===f)&&(!fr||frente(r)===fr)&&(!a||who(r)===a)&&(!p||r.rep===p)})}
 function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1;
   return '<div class="stack">'+ALLST.map(function(s){var k=(g[s]||[]).length;
