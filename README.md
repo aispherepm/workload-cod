@@ -34,6 +34,7 @@ O painel usa a fonte Inter, embutida no `index.html`. É uma fonte de licença l
 - **Atrasados**: abertos com Data de entrega anterior a hoje.
 - **Horas**: campo Estimativa original.
 - **Calendário**: as horas de cada ticket são divididas igualmente pelos dias úteis entre a Data de início e a Data de entrega. Se só houver uma das datas, o painel usa a estimativa para calcular a duração (8h por dia, com 40h por semana). Tickets com prazo vencido vão para a coluna Em atraso e tickets sem nenhuma data vão para Sem data.
+- **Validar horas**: tickets com mais de 24 horas úteis (3 dias) em andamento, da entrada em Em andamento até a ida para homologação ou conclusão. Conta de segunda a sexta, das 9h às 18h, no máximo 8h por dia, e inclui o tempo em Aguardando PR. Depende do histórico de status do Jira: a busca precisa trazer o campo `changelog`.
 - **Espaço livre**: capacidade (horas por semana × semanas, ajustável na tela) menos as horas estimadas dos tickets em Pendente, Em andamento e Aguardando PR. Homologação entra na conta se a chave for marcada.
 
 ## Frente de atuação

@@ -514,6 +514,8 @@ footer{color:var(--foot-tx)}
 .fhd:hover .chev{border-color:var(--brand);color:var(--brand)}
 .fhd[aria-expanded=true] .chev{transform:rotate(180deg)}
 @media(max-width:760px){.tabs .fhd{flex:none}}
+table.wv{min-width:1300px}table.wv col.v1{width:13%}table.wv col.v2{width:8%}table.wv col.v3{width:176px}table.wv col.v4{width:140px}table.wv col.v5{width:132px}table.wv col.v6{width:84px}
+table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px;font-weight:400;color:var(--tx3)}
 @media(min-width:761px){.h-rel{height:calc(100vh - 250px);min-height:452px}}
 @media(min-width:1181px){#p-rel .g-main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 #respRows .num,#relRows .num,#relCli table.mx td.r,#relCli table.mx th.r{text-align:center}
@@ -567,6 +569,7 @@ footer{color:var(--foot-tx)}
   <button data-t="cal">Calendário<small>Alocação por dia</small></button>
   <button data-t="late">Atrasados<small><span class="b" id="bLate"></span> tickets</small></button>
   <button data-t="homol">Homologação<small><span class="b" id="bHom"></span> tickets</small></button>
+  <button data-t="val">Validar horas<small><span class="b" id="bVal"></span> acima de 24h</small></button>
   <div class="fi" id="fBar"><button class="fhd" id="fTog" type="button" aria-controls="fBody" title="Mostrar ou recolher os filtros"><span class="ft">Filtros</span><b class="fc" id="fCnt" hidden></b><span class="fsum" id="fSum"></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><div class="fl" id="fBody">
     <label>Head<select id="fH"></select></label>
     <label>Cliente<select id="fC"></select></label>
@@ -647,6 +650,13 @@ footer{color:var(--foot-tx)}
       <div class="seg"><button id="hInt"></button><button id="hExt"></button></div></div>
     <div class="bd flush" id="homolTbl"></div>
   </div></div>
+
+  <div class="pane fill" id="p-val"><div class="card">
+    <div class="hd"><div><h2>Validar horas · mais de 3 dias em andamento</h2><div class="hint" id="valHint"></div></div>
+      <div class="seg" id="valSeg"></div></div>
+    <div class="note" id="valNote" hidden></div>
+    <div class="bd flush" id="valTbl"></div>
+  </div></div>
 </main>
 <footer><span>Deep · TURN-ON DATA · deep.com.br<span class="only-s"> · Jira em <span id="stamp2"></span></span></span><span>Uso interno. Abertos: Pendente, Em andamento, Aguardando PR e Homologação. Concluídos aparecem à parte e não contam como carga, horas ou atraso. Epics e cancelados não entram na contagem.</span></footer>
 
@@ -665,7 +675,7 @@ var COL={"Pendente":"var(--s-pend)","Em andamento":"var(--s-and)","Aguardando PR
 var DONE="Concluído",ALLST=OPEN.concat([DONE]);COL[DONE]="var(--s-done)";
 function isOpen(r){return OPEN.indexOf(r.st)>=0}function isDone(r){return r.st===DONE}
 var HOMOL=["Homologação interna","Homologação externa"],NONE="Sem responsável",WD=["dom","seg","ter","qua","qui","sex","sáb"];
-var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],tab="geral",gran="day",off=0,incH=false;
+var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],valTab="all",LIM=24,tab="geral",gran="day",off=0,incH=false;
 var $=function(id){return document.getElementById(id)};
 function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -676,6 +686,7 @@ function biz(d){var w=d.getUTCDay();return w>0&&w<6}
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function days(a,b){return Math.round((D(b)-D(a))/864e5)}
 function fd(s){if(!s)return "";var p=s.slice(0,10).split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function fdt(s){return s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4)+' <span class="muted">'+s.slice(11,16)+'</span>':""}
 function dm(s){var p=s.split("-");return p[2]+"/"+p[1]}
 function fh(n){return (Math.round(n*10)/10).toLocaleString("pt-BR")+"h"}
 function sum(a,f){var t=0;for(var i=0;i<a.length;i++)t+=f(a[i])||0;return t}
@@ -854,6 +865,25 @@ function render(){
   $("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
   $("hInt").textContent="Interna "+nHi;$("hExt").textContent="Externa "+nHe;
   $("homolTbl").innerHTML=table(hom.filter(function(r){return r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
+  /* validar horas: mais de LIM horas úteis em andamento */
+  var V=SA.filter(function(r){return r.wh>LIM}).sort(function(a,b){return b.wh-a.wh});
+  function vg(r){return !r.we?"and":(isDone(r)||HOMOL.indexOf(r.st)>=0)?"ent":"out"}
+  var VG=group(V,vg),VB=[["all","Todos",V.length],["and","Em andamento",(VG.and||[]).length],["ent","Entregues",(VG.ent||[]).length]];
+  if(VG.out)VB.push(["out","Voltaram para a fila",VG.out.length]);
+  if(valTab!=="all"&&!VG[valTab])valTab="all";
+  $("bVal").textContent=V.length;
+  $("valSeg").innerHTML=VB.map(function(b){return '<button data-v="'+b[0]+'"'+(valTab===b[0]?' class="on"':'')+'>'+b[1]+' '+b[2]+'</button>'}).join("");
+  each("#valSeg button",function(b){b.onclick=function(){valTab=b.dataset.v;render()}});
+  $("valHint").textContent="Tickets com mais de "+LIM+" horas úteis em andamento, para o time validar. A conta vai da entrada em Em andamento até a ida para homologação ou conclusão, de segunda a sexta, das 9h às 18h (8h por dia). O tempo em Aguardando PR entra na conta.";
+  var hasW=DATA.issues.some(function(r){return r.ws}),nP=V.filter(function(r){return r.wp}).length;
+  $("valNote").hidden=hasW&&!nP;
+  $("valNote").innerHTML=!hasW?"Estes dados ainda não trazem o histórico de status do Jira, então não há horas apuradas.":"<b>"+nP+(nP===1?" ticket tem":" tickets têm")+"</b> histórico longo e o Jira devolveu só as mudanças mais recentes. Nesses, marcados com <b>≥</b>, o tempo real pode ser maior.";
+  var VL=valTab==="all"?V:VG[valTab];
+  $("valTbl").innerHTML=VL.length?'<table class="wv"><colgroup><col class="c1"><col class="c2"><col><col class="v1"><col class="v2"><col class="v3"><col class="v4"><col class="v4"><col class="v5"><col class="v6"></colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Status</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Em andamento</th><th class="r">Estim.</th></tr></thead><tbody>'+
+    VL.map(function(r){var dd=(Math.round(r.wh/8*10)/10).toLocaleString("pt-BR");
+      return '<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc(who(r))+'">'+
+        (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+fdt(r.ws)+'</td><td class="r">'+
+        (r.we?fdt(r.we):'<span class="pill warn">em andamento</span>')+'</td><td class="r"'+(r.wp?' title="Histórico parcial: o tempo real pode ser maior"':'')+'><span class="late">'+(r.wp?"≥ ":"")+fh(r.wh)+'</span><small>'+dd+' dias úteis</small></td><td class="r">'+(r.est?fh(r.est):'<span class="muted">·</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<div class="empty">Nenhum ticket acima de '+LIM+'h neste recorte.</div>';
 }
 
 function go(t){tab=t;each("#tabs button[data-t]",function(b){b.className=b.dataset.t===t?"on":""});
@@ -889,7 +919,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")$("modal").c
 
 var th="dark";try{th=localStorage.getItem("cod-tema2")||"dark"}catch(e){}
 setTheme(th==="light"?"light":"dark");
-var h0=(location.hash||"").slice(1);go(["geral","frente","rel","cap","cal","late","homol"].indexOf(h0)>=0?h0:"geral");
+var h0=(location.hash||"").slice(1);go(["geral","frente","rel","cap","cal","late","homol","val"].indexOf(h0)>=0?h0:"geral");
 try{DATA=JSON.parse($("snapshot").textContent)}catch(e){}
 setup();
 /* Se existir um data.json ao lado deste arquivo (gerado pela atualização automática), ele substitui o retrato embutido. */
