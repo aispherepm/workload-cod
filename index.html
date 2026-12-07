@@ -517,6 +517,13 @@ footer{color:var(--foot-tx)}
 table.wv{min-width:1300px}table.wv col.v1{width:13%}table.wv col.v2{width:8%}table.wv col.v3{width:176px}table.wv col.v4{width:140px}table.wv col.v5{width:132px}table.wv col.v6{width:118px}
 .ap{color:var(--tx2);font-style:italic}
 .pane{max-width:none}
+.vgrid{flex:1;min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr);gap:14px}
+.vrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 52px 76px;gap:10px;align-items:center;padding:9px 8px 11px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:6px}
+.vrow:hover{background:var(--hover)}.vrow.th{cursor:default;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);padding-top:4px;padding-bottom:8px}.vrow.th:hover{background:none}
+.vrow .num{text-align:center}.vrow>i{position:absolute;left:8px;bottom:4px;height:3px;border-radius:2px;background:var(--brand);opacity:.75;max-width:calc(100% - 16px)}
+.vrow.sel{background:var(--cyg);box-shadow:inset 3px 0 0 var(--brand)}.vrow.tot .name{font-weight:700}
+@media(max-width:1180px){.vgrid{display:block}.vgrid>.card{margin-bottom:14px;max-height:82vh}.vgrid>.vside{max-height:340px}}
+@media(min-width:761px){.tabs button[data-t]{flex:1 1 0;text-align:center}}
 table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px;font-weight:400;color:var(--tx3)}
 @media(min-width:761px){.h-rel{height:calc(100vh - 250px);min-height:452px}}
 @media(min-width:1181px){#p-rel .g-main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
@@ -653,11 +660,17 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
     <div class="bd flush" id="homolTbl"></div>
   </div></div>
 
-  <div class="pane fill" id="p-val"><div class="card">
-    <div class="hd"><div><h2>Validar horas · esforço acima de 3 dias</h2><div class="hint" id="valHint"></div></div>
-      <div class="seg" id="valSeg"></div></div>
-    <div class="note" id="valNote" hidden></div>
-    <div class="bd flush" id="valTbl"></div>
+  <div class="pane fill" id="p-val"><div class="vgrid">
+    <div class="card vside">
+      <div class="hd"><div><h2>A validar por responsável</h2><div class="hint">Clique em uma pessoa para ver só os tickets dela.</div></div></div>
+      <div class="bd" id="valResp"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><div><h2>Validar horas · esforço acima de 3 dias</h2><div class="hint" id="valHint"></div></div>
+        <div class="seg" id="valSeg"></div></div>
+      <div class="note" id="valNote" hidden></div>
+      <div class="bd flush" id="valTbl"></div>
+    </div>
   </div></div>
 </main>
 <footer><span>Deep · TURN-ON DATA · deep.com.br<span class="only-s"> · Jira em <span id="stamp2"></span></span></span><span>Uso interno. Abertos: Pendente, Em andamento, Aguardando PR e Homologação. Concluídos aparecem à parte e não contam como carga, horas ou atraso. Epics e cancelados não entram na contagem. Horas com ~ vêm do intervalo em andamento, sem estimativa no Jira.</span></footer>
@@ -677,7 +690,7 @@ var COL={"Pendente":"var(--s-pend)","Em andamento":"var(--s-and)","Aguardando PR
 var DONE="Concluído",ALLST=OPEN.concat([DONE]);COL[DONE]="var(--s-done)";
 function isOpen(r){return OPEN.indexOf(r.st)>=0}function isDone(r){return r.st===DONE}
 var HOMOL=["Homologação interna","Homologação externa"],NONE="Sem responsável",WD=["dom","seg","ter","qua","qui","sex","sáb"];
-var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],valTab="all",LIM=24,tab="geral",gran="day",off=0,incH=false;
+var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],valTab="all",valWho="",LIM=24,tab="geral",gran="day",off=0,incH=false;
 var $=function(id){return document.getElementById(id)};
 function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -881,7 +894,13 @@ function render(){
   var hasW=DATA.issues.some(function(r){return r.ws}),nP=(VG.int||[]).filter(function(r){return r.wp}).length;
   $("valNote").hidden=hasW&&!nP;
   $("valNote").innerHTML=!hasW?"Estes dados ainda não trazem o histórico de status do Jira, então só aparecem tickets com estimativa preenchida.":"<b>"+nP+(nP===1?" ticket tem":" tickets têm")+"</b> histórico longo e o Jira devolveu só as mudanças mais recentes. Nesses, marcados com <b>≥</b>, o intervalo real pode ser maior.";
-  var VL=valTab==="all"?V:VG[valTab];
+  var VL0=valTab==="all"?V:VG[valTab],GW=group(VL0,who),wn=Object.keys(GW).sort(function(a,b){return GW[b].length-GW[a].length||sum(GW[b],est)-sum(GW[a],est)}),wmx=wn.length?GW[wn[0]].length:1;
+  if(valWho&&!GW[valWho])valWho="";
+  $("valResp").innerHTML=wn.length?'<div class="vrow th"><div>Responsável</div><div class="num">Tickets</div><div class="num">Horas</div></div>'+
+    '<div class="vrow tot'+(valWho?"":" sel")+'" data-n=""><div class="name">Todos</div><div class="num">'+VL0.length+'</div><div class="num">'+fa(VL0,sum(VL0,est))+'</div></div>'+
+    wn.map(function(n){var L=GW[n];return '<div class="vrow'+(valWho===n?" sel":"")+'" data-n="'+esc(n)+'"><div class="name'+(n===NONE?" none":"")+'" title="'+esc(n)+'">'+esc(n)+'</div><div class="num">'+L.length+'</div><div class="num">'+fa(L,sum(L,est))+'</div><i style="width:'+Math.max(L.length/wmx*100,3)+'%"></i></div>'}).join(""):'<div class="empty">Nenhum ticket a validar neste recorte.</div>';
+  each("#valResp .vrow[data-n]",function(el){el.onclick=function(){valWho=(valWho===el.dataset.n)?"":el.dataset.n;render()}});
+  var VL=valWho?GW[valWho]:VL0;
   $("valTbl").innerHTML=VL.length?'<table class="wv"><colgroup><col class="c1"><col class="c2"><col><col class="v1"><col class="v2"><col class="v3"><col class="v4"><col class="v4"><col class="v5"><col class="v6"></colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Status</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Esforço</th><th>Origem</th></tr></thead><tbody>'+
     VL.map(function(r){var v=est(r),it=!r.est,dd=Math.max(Math.round(v/8),1).toLocaleString("pt-BR"),nd='<span class="muted">·</span>';
       return '<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc(who(r))+'">'+
