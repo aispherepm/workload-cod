@@ -514,7 +514,8 @@ footer{color:var(--foot-tx)}
 .fhd:hover .chev{border-color:var(--brand);color:var(--brand)}
 .fhd[aria-expanded=true] .chev{transform:rotate(180deg)}
 @media(max-width:760px){.tabs .fhd{flex:none}}
-table.wv{min-width:1300px}table.wv col.v1{width:13%}table.wv col.v2{width:8%}table.wv col.v3{width:176px}table.wv col.v4{width:140px}table.wv col.v5{width:132px}table.wv col.v6{width:84px}
+table.wv{min-width:1300px}table.wv col.v1{width:13%}table.wv col.v2{width:8%}table.wv col.v3{width:176px}table.wv col.v4{width:140px}table.wv col.v5{width:132px}table.wv col.v6{width:118px}
+.ap{color:var(--tx2);font-style:italic}
 table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px;font-weight:400;color:var(--tx3)}
 @media(min-width:761px){.h-rel{height:calc(100vh - 250px);min-height:452px}}
 @media(min-width:1181px){#p-rel .g-main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
@@ -617,7 +618,7 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
   </div>
 
   <div class="pane fill" id="p-cap"><div class="card">
-    <div class="hd"><div><h2>Horas alocadas e espaço livre por desenvolvedor</h2><div class="hint">Horas estimadas dos tickets em aberto comparadas com a capacidade no período.</div></div>
+    <div class="hd"><div><h2>Horas alocadas e espaço livre por desenvolvedor</h2><div class="hint">Horas dos tickets em aberto comparadas com a capacidade no período. Sem estimativa no Jira, valem as horas do tempo em andamento.</div></div>
       <div class="ctl"><label>Horas por semana<input type="number" id="cWeek" min="1" max="60" value="40"></label>
         <label>Período em semanas<input type="number" id="cWeeks" min="1" max="26" value="4"></label>
         <label><input type="checkbox" class="cHomol"> Contar homologação</label></div></div>
@@ -652,7 +653,7 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
   </div></div>
 
   <div class="pane fill" id="p-val"><div class="card">
-    <div class="hd"><div><h2>Validar horas · mais de 3 dias em andamento</h2><div class="hint" id="valHint"></div></div>
+    <div class="hd"><div><h2>Validar horas · esforço acima de 3 dias</h2><div class="hint" id="valHint"></div></div>
       <div class="seg" id="valSeg"></div></div>
     <div class="note" id="valNote" hidden></div>
     <div class="bd flush" id="valTbl"></div>
@@ -690,7 +691,8 @@ function fdt(s){return s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4)+' <span
 function dm(s){var p=s.split("-");return p[2]+"/"+p[1]}
 function fh(n){return (Math.round(n*10)/10).toLocaleString("pt-BR")+"h"}
 function sum(a,f){var t=0;for(var i=0;i<a.length;i++)t+=f(a[i])||0;return t}
-function est(r){return r.est}
+function est(r){return r.est||r.wh||0}
+function eh(r){var v=est(r);return !v?'<span class="muted">·</span>':r.est?fh(v):'<span class="ap" title="Sem estimativa no Jira: horas contadas pelo tempo em andamento">~'+fh(v)+'</span>'}
 function group(a,f){var m={};a.forEach(function(r){var k=f(r);(m[k]=m[k]||[]).push(r)});return m}
 function isLate(r,t){return r.due&&r.due<t&&r.st!=="Concluído"}
 function who(r){return r.a||NONE}
@@ -714,7 +716,7 @@ function table(list,o){o=o||{};var t=today();
   list.forEach(function(r){
     h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc("Frente: "+frente(r)+(r.rep?" · Relator: "+r.rep:""))+'">'+
       (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+
-      (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+(r.est?fh(r.est):'<span class="muted">·</span>')+'</td>'+
+      (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+eh(r)+'</td>'+
       (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
   return h+'</tbody></table>'}
 function openModal(title,list){$("mTitle").textContent=title;
@@ -726,13 +728,13 @@ function openModal(title,list){$("mTitle").textContent=title;
 function plan(A,dayCap,t){var P={};
   A.forEach(function(r){var p=P[r.a]=P[r.a]||{d:{},late:[],nod:[]};
     if(!r.start&&!r.due){p.nod.push(r);return}
-    var n=r.est?Math.max(Math.ceil(r.est/dayCap),1):1,ds=[],d,i;
+    var n=est(r)?Math.max(Math.ceil(est(r)/dayCap),1):1,ds=[],d,i;
     if(r.start&&r.due&&r.start<=r.due){for(d=D(r.start);iso(d)<=r.due;d=add(d,1))if(biz(d))ds.push(iso(d))}
     else if(r.due){for(d=D(r.due),i=0;ds.length<n&&i<400;d=add(d,-1),i++)if(biz(d))ds.unshift(iso(d))}
     else{for(d=D(r.start),i=0;ds.length<n&&i<400;d=add(d,1),i++)if(biz(d))ds.push(iso(d))}
     if(!ds.length){for(d=D(r.due||r.start);!biz(d);d=add(d,1));ds=[iso(d)]}
     if(ds[ds.length-1]<t){p.late.push(r);return}
-    ds.forEach(function(k){var c=p.d[k]=p.d[k]||{h:0,l:[]};c.h+=(r.est||0)/ds.length;c.l.push(r)})});
+    ds.forEach(function(k){var c=p.d[k]=p.d[k]||{h:0,l:[]};c.h+=(est(r)||0)/ds.length;c.l.push(r)})});
   return P}
 
 var MODALS={};
@@ -750,8 +752,8 @@ function render(){
     ["Atrasados",late.length,"entrega vencida","var(--err-tx)","late"],
     ["Em homologação",hom.length,nHi+" interna · "+nHe+" externa","var(--s-hi)","homol"],
     ["Concluídos",DN.length,uniq(DN,function(r){return r.a}).length+" pessoas","var(--s-done)",DN,"Tickets concluídos"],
-    ["Horas estimadas",fh(hours),"nos tickets abertos","var(--brand)",withE,"Tickets com estimativa"],
-    ["Com estimativa",cov+"%",withE.length+" de "+S.length+" tickets",cov<50?"var(--warn)":"var(--ok)",S.filter(function(r){return !r.est}),"Tickets sem estimativa de horas"]];
+    ["Horas estimadas",fh(hours),"nos tickets abertos","var(--brand)",withE,"Tickets com horas"],
+    ["Com horas",cov+"%",S.filter(function(r){return r.est}).length+" estimadas · "+withE.filter(function(r){return !r.est}).length+" pelo intervalo",cov<50?"var(--warn)":"var(--ok)",S.filter(function(r){return !est(r)}),"Tickets sem estimativa e sem tempo em andamento"]];
   $("kpis").innerHTML=K.map(function(k,i){return '<div class="kpi" data-i="'+i+'" style="--c:'+k[3]+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="d">'+k[2]+'</div></div>'}).join("");
   each(".kpi",function(el){el.onclick=function(){var k=K[+el.dataset.i];if(typeof k[4]==="string")go(k[4]);else openModal(k[5],k[4])}});
   $("legend").innerHTML=ALLST.map(function(s){return '<span><i style="background:'+COL[s]+'"></i>'+s+'</span>'}).join("");
@@ -821,7 +823,7 @@ function render(){
   /* capacidade */
   var wk=Math.max(+$("cWeek").value||40,1),wks=Math.max(+$("cWeeks").value||4,1),cap=wk*wks;
   var A=S.filter(function(r){return r.a&&(incH||HOMOL.indexOf(r.st)<0)}),GA=group(A,who),people=uniq(S,function(r){return r.a});
-  var rows=people.map(function(n){var L=GA[n]||[];return{n:n,L:L,h:sum(L,est),ne:L.filter(function(r){return !r.est}).length}}).sort(function(a,b){return b.h-a.h||b.ne-a.ne});
+  var rows=people.map(function(n){var L=GA[n]||[];return{n:n,L:L,h:sum(L,est),ne:L.filter(function(r){return !est(r)}).length}}).sort(function(a,b){return b.h-a.h||b.ne-a.ne});
   var aE=A.filter(est).length,homTxt=incH?"":" Tickets em homologação não contam como alocados.";
   $("capNote").innerHTML="Capacidade de <b>"+cap+"h por pessoa</b> ("+wk+"h × "+wks+" semanas). Só <b>"+aE+" de "+A.length+"</b> tickets alocados têm estimativa de horas"+
     (A.length&&aE/A.length<.5?", então o espaço livre está <b>superestimado</b>.":".")+homTxt;
@@ -838,13 +840,13 @@ function render(){
   else{for(i=0;i<8;i++){var m0=add(mon,i*7),ks=[];for(j=0;j<5;j++)ks.push(iso(add(m0,j)));cols.push({ks:ks,a:"semana",b:dm(ks[0])+" a "+dm(ks[4]),cap:wk,now:ks.indexOf(t)>=0||(t>=ks[0]&&t<=iso(add(m0,6))),ttl:"semana de "+fd(ks[0])})}}
   var withD=A.filter(function(r){return r.start||r.due}).length;
   $("calHint").textContent="Horas de cada ticket distribuídas nos dias úteis entre a Data de início e a Data de entrega. Capacidade: "+fh(dayCap)+" por dia, "+fh(wk)+" por semana.";
-  $("calNote").innerHTML="Só <b>"+withD+" de "+A.length+"</b> tickets alocados têm Data de início ou Data de entrega no Jira, e <b>"+A.filter(function(r){return r.est&&(r.start||r.due)}).length+
+  $("calNote").innerHTML="Só <b>"+withD+" de "+A.length+"</b> tickets alocados têm Data de início ou Data de entrega no Jira, e <b>"+A.filter(function(r){return est(r)&&(r.start||r.due)}).length+
     "</b> têm data e estimativa. Os demais aparecem em <b>Sem data</b>. Tickets com prazo vencido ficam em <b>Em atraso</b>."+homTxt;
   MODALS={};
   var pn=Object.keys(P).sort(function(a,b){return a.localeCompare(b,"pt-BR")});
   function cell(key,list,h,capc,cls,ttl,wkb){
     if(!list.length)return '<td class="c'+(wkb?" wk":"")+'"></td>';
-    MODALS[key]=[ttl,list];var ne=list.filter(function(r){return !r.est}).length,pct=capc?h/capc:0,c=cls,st="";
+    MODALS[key]=[ttl,list];var ne=list.filter(function(r){return !est(r)}).length,pct=capc?h/capc:0,c=cls,st="";
     if(!c){if(!h)c="only";else if(pct>1)c="ov";else if(pct>=.8)c="hi";else st=' style="background:color-mix(in srgb,var(--brand) '+Math.round(22+pct*55)+'%,transparent)"'}
     return '<td class="c'+(wkb?" wk":"")+'"><div class="'+(c||"")+'" data-m="'+esc(key)+'"'+st+' title="'+esc(ttl)+'">'+(h?'<span>'+fh(h)+'</span>':"")+
       (h?(ne?'<small>+'+ne+' s/ est.</small>':""):'<small>'+list.length+(list.length===1?' ticket':' tickets')+'</small>')+'</div></td>'}
@@ -865,25 +867,24 @@ function render(){
   $("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
   $("hInt").textContent="Interna "+nHi;$("hExt").textContent="Externa "+nHe;
   $("homolTbl").innerHTML=table(hom.filter(function(r){return r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
-  /* validar horas: mais de LIM horas úteis em andamento */
-  var V=SA.filter(function(r){return r.wh>LIM}).sort(function(a,b){return b.wh-a.wh});
-  function vg(r){return !r.we?"and":(isDone(r)||HOMOL.indexOf(r.st)>=0)?"ent":"out"}
-  var VG=group(V,vg),VB=[["all","Todos",V.length],["and","Em andamento",(VG.and||[]).length],["ent","Entregues",(VG.ent||[]).length]];
-  if(VG.out)VB.push(["out","Voltaram para a fila",VG.out.length]);
+  /* validar horas: esforço acima de LIM horas, pela estimativa do Jira ou, na falta dela, pelo tempo em andamento */
+  var V=SA.filter(function(r){return est(r)>LIM}).sort(function(a,b){return est(b)-est(a)});
+  var VG=group(V,function(r){return r.est?"est":"int"}),VB=[["all","Todos",V.length],["est","Pela estimativa",(VG.est||[]).length],["int","Pelo intervalo",(VG.int||[]).length]];
   if(valTab!=="all"&&!VG[valTab])valTab="all";
   $("bVal").textContent=V.length;
   $("valSeg").innerHTML=VB.map(function(b){return '<button data-v="'+b[0]+'"'+(valTab===b[0]?' class="on"':'')+'>'+b[1]+' '+b[2]+'</button>'}).join("");
   each("#valSeg button",function(b){b.onclick=function(){valTab=b.dataset.v;render()}});
-  $("valHint").textContent="Tickets com mais de "+LIM+" horas úteis em andamento, para o time validar. A conta vai da entrada em Em andamento até a ida para homologação ou conclusão, de segunda a sexta, das 9h às 18h (8h por dia). O tempo em Aguardando PR entra na conta.";
-  var hasW=DATA.issues.some(function(r){return r.ws}),nP=V.filter(function(r){return r.wp}).length;
+  $("valHint").textContent="Tickets com esforço acima de "+LIM+" horas (3 dias), para o time validar. O esforço é a Estimativa original do Jira. Sem estimativa, vale o intervalo em andamento: da entrada em Em andamento até a ida para homologação ou conclusão, de segunda a sexta, das 9h às 18h (8h por dia), incluindo Aguardando PR.";
+  var hasW=DATA.issues.some(function(r){return r.ws}),nP=(VG.int||[]).filter(function(r){return r.wp}).length;
   $("valNote").hidden=hasW&&!nP;
-  $("valNote").innerHTML=!hasW?"Estes dados ainda não trazem o histórico de status do Jira, então não há horas apuradas.":"<b>"+nP+(nP===1?" ticket tem":" tickets têm")+"</b> histórico longo e o Jira devolveu só as mudanças mais recentes. Nesses, marcados com <b>≥</b>, o tempo real pode ser maior.";
+  $("valNote").innerHTML=!hasW?"Estes dados ainda não trazem o histórico de status do Jira, então só aparecem tickets com estimativa preenchida.":"<b>"+nP+(nP===1?" ticket tem":" tickets têm")+"</b> histórico longo e o Jira devolveu só as mudanças mais recentes. Nesses, marcados com <b>≥</b>, o intervalo real pode ser maior.";
   var VL=valTab==="all"?V:VG[valTab];
-  $("valTbl").innerHTML=VL.length?'<table class="wv"><colgroup><col class="c1"><col class="c2"><col><col class="v1"><col class="v2"><col class="v3"><col class="v4"><col class="v4"><col class="v5"><col class="v6"></colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Status</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Em andamento</th><th class="r">Estim.</th></tr></thead><tbody>'+
-    VL.map(function(r){var dd=(Math.round(r.wh/8*10)/10).toLocaleString("pt-BR");
+  $("valTbl").innerHTML=VL.length?'<table class="wv"><colgroup><col class="c1"><col class="c2"><col><col class="v1"><col class="v2"><col class="v3"><col class="v4"><col class="v4"><col class="v5"><col class="v6"></colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th><th>Cliente</th><th>Status</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Esforço</th><th>Origem</th></tr></thead><tbody>'+
+    VL.map(function(r){var v=est(r),it=!r.est,dd=(Math.round(v/8*10)/10).toLocaleString("pt-BR"),nd='<span class="muted">·</span>';
       return '<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc(who(r))+'">'+
-        (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+fdt(r.ws)+'</td><td class="r">'+
-        (r.we?fdt(r.we):'<span class="pill warn">em andamento</span>')+'</td><td class="r"'+(r.wp?' title="Histórico parcial: o tempo real pode ser maior"':'')+'><span class="late">'+(r.wp?"≥ ":"")+fh(r.wh)+'</span><small>'+dd+' dias úteis</small></td><td class="r">'+(r.est?fh(r.est):'<span class="muted">·</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<div class="empty">Nenhum ticket acima de '+LIM+'h neste recorte.</div>';
+        (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+(it?fdt(r.ws):nd)+'</td><td class="r">'+
+        (!it?nd:r.we?fdt(r.we):'<span class="pill warn">em andamento</span>')+'</td><td class="r"'+(it&&r.wp?' title="Histórico parcial: o intervalo real pode ser maior"':'')+'><span class="late">'+(it&&r.wp?"≥ ":"")+fh(v)+'</span><small>'+dd+' dias úteis</small></td><td>'+
+        (it?'<span class="pill warn">Intervalo</span>':'<span class="pill">Estimativa</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<div class="empty">Nenhum ticket acima de '+LIM+'h neste recorte.</div>';
 }
 
 function go(t){tab=t;each("#tabs button[data-t]",function(b){b.className=b.dataset.t===t?"on":""});
