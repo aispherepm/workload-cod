@@ -7,6 +7,12 @@ Cada arquivo é a resposta de uma busca JQL do conector Atlassian. Grava data.js
 A frente de atuação ("fr") de cada ticket vem do responsável, pelo cadastro em frentes.json.
 O relator ("rep") vem do campo reporter do Jira.
 
+Tempo em andamento: quando a busca inclui o campo "changelog", o script soma as horas úteis
+(segunda a sexta, 9h às 18h, no máximo 8h por dia) que o ticket passou em andamento, do momento em que
+entrou em "Em andamento" até ir para homologação ou conclusão. Grava "wh" (horas), "ws" (início),
+"we" (fim, vazio se ainda está em andamento) e "wp" (1 quando o Jira devolveu só parte do histórico).
+Se uma carga vier sem "changelog", os valores da carga anterior são mantidos.
+
 Formatos aceitos (o script detecta sozinho):
 - conector antigo (v1): {"issues": [...]} ou {"issues": {"nodes": [...]}}, campos customfield_* direto em fields
 - conector novo (v2, "Atlassian MCP"): {"data": {"issues": [...]}}, campos personalizados em fields.customFields
@@ -20,6 +26,10 @@ import unicodedata
 
 CLIENTE, FERRAMENTA, HEAD, INICIO = "customfield_10528", "customfield_10935", "customfield_10936", "customfield_10015"
 MINIMO = 500  # abaixo disso a carga é considerada incompleta
+# Status que contam como "em andamento", incluindo os nomes dos quadros antigos e a espera de PR,
+# que fica entre o andamento e a homologação.
+ANDAMENTO = {"em andamento", "in progress", "em desenvolvimento", "desenvolvimento", "fazendo", "aguardando pr"}
+FUSO = datetime.timezone(datetime.timedelta(hours=-3))  # horário de Brasília, o mesmo do Jira
 
 
 def desembrulhar(dados):
@@ -73,9 +83,66 @@ def horas(s):
     return round(s / 3600, 2) if isinstance(s, (int, float)) and s else None
 
 
+def momento(s):
+    """Data e hora do Jira ("2026-12-04T18:06:19.490-0300") no horário de Brasília, sem fuso."""
+    d = datetime.datetime.strptime(s[:19] + s[-5:], "%Y-%m-%dT%H:%M:%S%z")
+    return d.astimezone(FUSO).replace(tzinfo=None)
+
+
+def horas_uteis(a, b):
+    total, dia = 0.0, a.date()
+    while dia <= b.date():
+        if dia.weekday() < 5:
+            ini = max(a, datetime.datetime.combine(dia, datetime.time(9)))
+            fim = min(b, datetime.datetime.combine(dia, datetime.time(18)))
+            if fim > ini:
+                total += min((fim - ini).total_seconds() / 3600, 8)
+        dia += datetime.timedelta(days=1)
+    return total
+
+
+def andamento(i, agora):
+    """Tempo em andamento a partir do histórico. Devolve None se a busca veio sem histórico."""
+    log = i.get("changelog") or (i.get("fields") or {}).get("changelog")
+    if not isinstance(log, dict) or "histories" not in log:
+        return None
+    hist = log["histories"]
+    parcial = len(hist) < (log.get("total") or 0)
+    trans = sorted((momento(h["created"]), it.get("fromString") or "", it.get("toString") or "")
+                   for h in hist for it in h.get("items", []) if it.get("field") == "status")
+    trechos, aberto = [], None
+    if parcial and trans and trans[0][1].lower() in ANDAMENTO:
+        aberto = min(momento(h["created"]) for h in hist)  # início real ficou fora do histórico devolvido
+    for quando, _, para in trans:
+        dentro = para.lower() in ANDAMENTO
+        if dentro and aberto is None:
+            aberto = quando
+        elif not dentro and aberto is not None:
+            trechos.append((aberto, quando))
+            aberto = None
+    fim = None if aberto is not None else (trechos[-1][1] if trechos else None)
+    if aberto is not None:
+        trechos.append((aberto, agora))
+    if not trechos:
+        return {"wh": None, "ws": None, "we": None, "wp": 1 if parcial else None}
+    fmt = "%Y-%m-%dT%H:%M"
+    return {"wh": round(sum(horas_uteis(a, b) for a, b in trechos), 1), "ws": trechos[0][0].strftime(fmt),
+            "we": fim.strftime(fmt) if fim else None, "wp": 1 if parcial else None}
+
+
+def anteriores():
+    """Tempo em andamento da carga anterior, para não perder o dado se uma busca vier sem histórico."""
+    try:
+        with open("data.json", encoding="utf-8") as fp:
+            return {r["k"]: {c: r.get(c) for c in ("wh", "ws", "we", "wp")} for r in json.load(fp)["issues"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def main(arquivos):
     vistos = {}
     frentes = carregar_frentes()
+    antes, agora, sem_hist = anteriores(), datetime.datetime.now(FUSO).replace(tzinfo=None), 0
     for caminho in arquivos:
         with open(caminho, encoding="utf-8") as fp:
             lista = desembrulhar(json.load(fp))
@@ -92,6 +159,11 @@ def main(arquivos):
                 "par": (f.get("parent") or {}).get("key"),
                 "cr": (f.get("created") or "")[:10], "up": (f.get("updated") or "")[:10],
             }
+            w = andamento(i, agora)
+            if w is None:
+                sem_hist += 1
+                w = antes.get(i["key"]) or {"wh": None, "ws": None, "we": None, "wp": None}
+            vistos[i["key"]].update(w)
     issues = sorted(vistos.values(), key=lambda r: int(r["k"].split("-")[1]))
     if len(issues) < MINIMO:
         sys.exit(f"Só {len(issues)} tickets lidos (mínimo {MINIMO}). Carga incompleta, data.json não foi alterado.")
@@ -102,6 +174,9 @@ def main(arquivos):
     with open("data.json", "w", encoding="utf-8") as fp:
         json.dump(saida, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(issues)} tickets gravados em data.json")
+    if sem_hist:
+        print(f"Aviso: {sem_hist} tickets vieram sem histórico de status (campo changelog). "
+              "O tempo em andamento deles foi mantido da carga anterior.")
 
 
 if __name__ == "__main__":
