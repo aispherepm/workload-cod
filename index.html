@@ -514,6 +514,11 @@ footer{color:var(--foot-tx)}
 .fhd:hover .chev{border-color:var(--brand);color:var(--brand)}
 .fhd[aria-expanded=true] .chev{transform:rotate(180deg)}
 @media(max-width:760px){.tabs .fhd{flex:none}}
+@media(min-width:761px){.h-rel{height:calc(100vh - 250px);min-height:452px}}
+@media(min-width:1181px){#p-rel .g-main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+#relCli table.mx{width:100%}#relCli table.mx th,#relCli table.mx td{padding-left:6px;padding-right:6px}
+#relCli table.mx th.r{white-space:normal;vertical-align:bottom;letter-spacing:.02em;line-height:1.25}
+#relCli table.mx td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -556,6 +561,7 @@ footer{color:var(--foot-tx)}
 <div class="tabs" id="tabs">
   <button data-t="geral">Visão geral<small>Resumo do COD</small></button>
   <button data-t="frente">Frentes<small>Por frente</small></button>
+  <button data-t="rel">Relatores<small>Quem abriu</small></button>
   <button data-t="cap">Capacidade<small>Horas por dev</small></button>
   <button data-t="cal">Calendário<small>Alocação por dia</small></button>
   <button data-t="late">Atrasados<small><span class="b" id="bLate"></span> tickets</small></button>
@@ -596,6 +602,13 @@ footer{color:var(--foot-tx)}
     <div class="g-main">
       <div class="card h-resp"><div class="hd"><div><h2>Pessoas por frente</h2><div class="hint">Clique em uma pessoa para ver os tickets.</div></div></div><div class="bd" id="frPeople"></div></div>
       <div class="card h-resp"><div class="hd"><div><h2>Frente por Head</h2><div class="hint">Só tickets abertos. Clique em um número para ver os tickets.</div></div></div><div class="bd" id="frHead"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-rel">
+    <div class="g-main">
+      <div class="card h-resp h-rel"><div class="hd"><div><h2>Tickets por relator</h2><div class="hint" id="relHint"></div></div><div class="legend" id="legendRel"></div></div><div class="bd" id="relRows"></div></div>
+      <div class="card h-resp h-rel"><div class="hd"><div><h2>Relator por cliente</h2><div class="hint">Só tickets abertos. Clique em um número para ver os tickets.</div></div></div><div class="bd" id="relCli"></div></div>
     </div>
   </div>
 
@@ -773,6 +786,21 @@ function render(){
     fks.map(function(k,i){return '<tr><td>'+esc(k)+'</td>'+hds.map(function(h,j){return mcell(i+"|"+j,GF[k].filter(function(r){return (r.h||"Sem Head")===h}),k+" · "+h)}).join("")+mcell(i+"|t",GF[k],"Frente: "+k)+'</tr>'}).join("")+
     '<tr class="tot"><td>Total</td>'+hds.map(function(h,j){return mcell("t|"+j,GH[h],h)}).join("")+mcell("t|t",S,"Tickets abertos")+'</tr></tbody></table>':'<div class="empty">Nenhum ticket neste recorte.</div>';
   each("#frHead [data-x]",function(el){el.onclick=function(){var m=MX[el.dataset.x];openModal(m[0],m[1])}});
+  /* relatores */
+  var NOREP="Sem relator",GR=group(SA,function(r){return r.rep||NOREP}),rns=Object.keys(GR).sort(function(a,b){return op(GR[b]).length-op(GR[a]).length||GR[b].length-GR[a].length}),rmx=1;rns.forEach(function(n){rmx=Math.max(rmx,GR[n].length)});
+  $("legendRel").innerHTML=$("legend").innerHTML;
+  $("relHint").textContent=rns.length+(rns.length===1?" pessoa abriu":" pessoas abriram")+" os tickets deste recorte. Clique em um relator para ver os tickets.";
+  $("relRows").innerHTML='<div class="row th"><div>Relator</div><div>Etapa do fluxo</div><div class="num">Abertos</div><div class="num">Concl.</div><div class="num">Horas</div><div class="num">Atras.</div></div>'+
+    (rns.length?rns.map(function(n){var L=GR[n],O=op(L),h=sum(O,est),lt=L.filter(function(r){return isLate(r,t)}).length;
+      return '<div class="row" data-n="'+esc(n)+'"><div class="name'+(n===NOREP?" none":"")+'" title="'+esc(n)+'">'+esc(n)+'</div><div><div style="width:'+Math.max(L.length/rmx*100,2)+'%">'+stack(L)+'</div></div><div class="num'+(O.length?"":" z")+'">'+(O.length||"·")+
+        '</div>'+dcell(nd(L))+'<div class="num'+(h?"":" z")+'">'+(h?fh(h):"·")+'</div><div class="num'+(lt?" bad":" z")+'">'+(lt||"·")+'</div></div>'}).join(""):'<div class="empty">Nenhum ticket neste recorte.</div>');
+  each("#relRows .row[data-n]",function(el){el.onclick=function(){openModal("Relator: "+el.dataset.n,GR[el.dataset.n])}});
+  var GRC=group(S,function(r){return r.c||"Não informado"}),rcs=Object.keys(GRC).sort(function(a,b){return GRC[b].length-GRC[a].length}),ros=rns.filter(function(n){return op(GR[n]).length}),RX={};
+  function rcell(key,L,ttl){if(!L.length)return '<td class="r"><span class="muted">·</span></td>';RX[key]=[ttl,L];return '<td class="r" data-x="'+esc(key)+'">'+L.length+'</td>'}
+  $("relCli").innerHTML=ros.length?'<table class="mx"><thead><tr><th>Relator</th>'+rcs.map(function(c){return '<th class="r" title="'+esc(c)+'">'+esc(c)+'</th>'}).join("")+'<th class="r">Total</th></tr></thead><tbody>'+
+    ros.map(function(n,i){var O=op(GR[n]);return '<tr><td title="'+esc(n)+'">'+esc(n)+'</td>'+rcs.map(function(c,j){return rcell(i+"|"+j,O.filter(function(r){return (r.c||"Não informado")===c}),n+" · "+c)}).join("")+rcell(i+"|t",O,"Relator: "+n)+'</tr>'}).join("")+
+    '<tr class="tot"><td>Total</td>'+rcs.map(function(c,j){return rcell("t|"+j,GRC[c],"Cliente: "+c)}).join("")+rcell("t|t",S,"Tickets abertos")+'</tr></tbody></table>':'<div class="empty">Nenhum ticket aberto neste recorte.</div>';
+  each("#relCli [data-x]",function(el){el.onclick=function(){var m=RX[el.dataset.x];openModal(m[0],m[1])}});
   var nF=["fH","fC","fF","fR","fA","fP","fS"].filter(function(id){return $(id).value}).length;
   $("fClr").disabled=!nF;$("fCnt").hidden=!nF;$("fCnt").textContent=nF;$("fCnt").title=nF+(nF===1?" filtro ativo":" filtros ativos");
   var FN={fH:"Head",fC:"Cliente",fF:"Ferramenta",fR:"Frente",fA:"Responsável",fP:"Relator",fS:"Status"};
@@ -860,7 +888,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")$("modal").c
 
 var th="dark";try{th=localStorage.getItem("cod-tema2")||"dark"}catch(e){}
 setTheme(th==="light"?"light":"dark");
-var h0=(location.hash||"").slice(1);go(["geral","frente","cap","cal","late","homol"].indexOf(h0)>=0?h0:"geral");
+var h0=(location.hash||"").slice(1);go(["geral","frente","rel","cap","cal","late","homol"].indexOf(h0)>=0?h0:"geral");
 try{DATA=JSON.parse($("snapshot").textContent)}catch(e){}
 setup();
 /* Se existir um data.json ao lado deste arquivo (gerado pela atualização automática), ele substitui o retrato embutido. */
