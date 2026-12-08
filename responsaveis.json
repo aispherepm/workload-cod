@@ -1,6 +1,4 @@
 {
  "observacao": "Responsáveis que o Jira mostra na tela mas o conector devolve vazio. Só vale quando o Jira vier sem responsável; se o Jira trouxer um nome, vale o do Jira. Remover a entrada quando o conector voltar a trazer o responsável.",
- "tickets": {
-  "COD-743": "Andrés Elías Zapata Montilla"
- }
+ "tickets": {}
 }
