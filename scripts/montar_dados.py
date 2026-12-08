@@ -79,6 +79,15 @@ def carregar_frentes():
     return {chave(n): p["frente"] for p in dados.get("pessoas", []) for n in p.get("nomes", [])}
 
 
+def carregar_responsaveis():
+    """Lê responsaveis.json (na raiz): ticket -> responsável, para quando o conector devolve o campo vazio."""
+    caminho = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "responsaveis.json")
+    if not os.path.exists(caminho):
+        return {}
+    with open(caminho, encoding="utf-8") as fp:
+        return json.load(fp).get("tickets", {})
+
+
 def horas(s):
     return round(s / 3600, 2) if isinstance(s, (int, float)) and s else None
 
@@ -143,11 +152,15 @@ def main(arquivos):
     vistos = {}
     frentes = carregar_frentes()
     antes, agora, sem_hist = anteriores(), datetime.datetime.now(FUSO).replace(tzinfo=None), 0
+    manuais, usados = carregar_responsaveis(), set()
     for caminho in arquivos:
         with open(caminho, encoding="utf-8") as fp:
             lista = desembrulhar(json.load(fp))
         for i in lista:
             f = i["fields"]
+            if not f.get("assignee") and manuais.get(i["key"]):
+                f["assignee"] = {"displayName": manuais[i["key"]]}
+                usados.add(i["key"])
             vistos[i["key"]] = {
                 "k": i["key"], "s": f.get("summary"), "st": f["status"]["name"], "t": f["issuetype"]["name"],
                 "p": (f.get("priority") or {}).get("name"), "a": (f.get("assignee") or {}).get("displayName"),
@@ -174,6 +187,8 @@ def main(arquivos):
     with open("data.json", "w", encoding="utf-8") as fp:
         json.dump(saida, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(issues)} tickets gravados em data.json")
+    if usados:
+        print(f"{len(usados)} tickets com responsável vindo de responsaveis.json (o conector devolveu vazio).")
     if sem_hist:
         print(f"Aviso: {sem_hist} tickets vieram sem histórico de status (campo changelog). "
               "O tempo em andamento deles foi mantido da carga anterior.")

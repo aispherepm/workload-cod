@@ -8,6 +8,7 @@ Painel de carga de trabalho do espaço **COD (Central de Operações Deep)** no 
 |---|---|
 | `index.html` | O painel. Já traz um retrato dos dados embutido, então abre sozinho com dois cliques. |
 | `data.json` | Dados do Jira. Quando existe ao lado do `index.html`, o painel usa este arquivo no lugar do retrato embutido. |
+| `responsaveis.json` | Responsáveis informados à mão, por ticket, para os casos em que o Jira mostra o nome na tela mas o conector devolve o campo vazio. Só vale quando o Jira vem sem responsável. |
 | `scripts/montar_dados.py` | Monta o `data.json` a partir das buscas do Jira feitas pela tarefa agendada. |
 | `scripts/atualizar_jira.py` | Alternativa com token: baixa os tickets direto do Jira. |
 | `.github/workflows/atualizar-dados.yml` | Rotina alternativa com token, desligada por padrão. |
