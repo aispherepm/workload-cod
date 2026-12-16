@@ -96,7 +96,10 @@ def horas(s):
 
 def momento(s):
     """Data e hora do Jira ("2026-12-04T18:06:19.490-0300") no horário de Brasília, sem fuso."""
-    d = datetime.datetime.strptime(s[:19] + s[-5:], "%Y-%m-%dT%H:%M:%S%z")
+    # O conector às vezes devolve sem segundos ("2026-12-15T18:06-0300").
+    corpo, fuso = s[:16], s[-5:]
+    seg = s[17:19] if len(s) > 21 and s[16] == ":" else "00"
+    d = datetime.datetime.strptime(corpo + ":" + seg + fuso, "%Y-%m-%dT%H:%M:%S%z")
     return d.astimezone(FUSO).replace(tzinfo=None)
 
 
