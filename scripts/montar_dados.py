@@ -11,6 +11,8 @@ Tempo em andamento: quando a busca inclui o campo "changelog", o script soma as 
 (segunda a sexta, 9h às 18h, no máximo 8h por dia) que o ticket passou em andamento, do momento em que
 entrou em "Em andamento" até ir para homologação ou conclusão. Grava "wh" (horas), "ws" (início),
 "we" (fim, vazio se ainda está em andamento) e "wp" (1 quando o Jira devolveu só parte do histórico).
+Do mesmo histórico saem "hi" e "he": data e hora da última vez em que o ticket entrou em
+"Homologação interna" e em "Homologação externa".
 Se uma carga vier sem "changelog", os valores da carga anterior são mantidos.
 
 Formatos aceitos (o script detecta sozinho):
@@ -139,11 +141,27 @@ def andamento(i, agora):
             "we": fim.strftime(fmt) if fim else None, "wp": 1 if parcial else None}
 
 
+def homologacao(i):
+    """Última entrada em homologação interna ("hi") e externa ("he"). None se a busca veio sem histórico."""
+    log = i.get("changelog") or (i.get("fields") or {}).get("changelog")
+    if not isinstance(log, dict) or "histories" not in log:
+        return None
+    saida = {"hi": None, "he": None}
+    trans = sorted((momento(h["created"]), chave(it.get("toString")))
+                   for h in log["histories"] for it in h.get("items", []) if it.get("field") == "status")
+    for quando, para in trans:
+        if para == "homologacao interna":
+            saida["hi"] = quando.strftime("%Y-%m-%dT%H:%M")
+        elif para == "homologacao externa":
+            saida["he"] = quando.strftime("%Y-%m-%dT%H:%M")
+    return saida
+
+
 def anteriores():
     """Tempo em andamento da carga anterior, para não perder o dado se uma busca vier sem histórico."""
     try:
         with open("data.json", encoding="utf-8") as fp:
-            return {r["k"]: {c: r.get(c) for c in ("wh", "ws", "we", "wp")} for r in json.load(fp)["issues"]}
+            return {r["k"]: {c: r.get(c) for c in ("wh", "ws", "we", "wp", "hi", "he")} for r in json.load(fp)["issues"]}
     except (OSError, ValueError, KeyError):
         return {}
 
@@ -175,8 +193,13 @@ def main(arquivos):
             w = andamento(i, agora)
             if w is None:
                 sem_hist += 1
-                w = antes.get(i["key"]) or {"wh": None, "ws": None, "we": None, "wp": None}
+                w = antes.get(i["key"]) or {}
+                w = {c: w.get(c) for c in ("wh", "ws", "we", "wp")}
             vistos[i["key"]].update(w)
+            hm = homologacao(i)
+            if hm is None:
+                hm = {c: (antes.get(i["key"]) or {}).get(c) for c in ("hi", "he")}
+            vistos[i["key"]].update(hm)
     issues = sorted(vistos.values(), key=lambda r: int(r["k"].split("-")[1]))
     if len(issues) < MINIMO:
         sys.exit(f"Só {len(issues)} tickets lidos (mínimo {MINIMO}). Carga incompleta, data.json não foi alterado.")

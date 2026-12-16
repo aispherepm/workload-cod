@@ -534,6 +534,15 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
 #relCli table.mx{width:100%}#relCli table.mx th,#relCli table.mx td{padding-left:6px;padding-right:6px}
 #relCli table.mx th.r{white-space:normal;vertical-align:bottom;letter-spacing:.02em;line-height:1.25}
 #relCli table.mx td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.whom{min-width:1460px}table.whom col.c3{width:11%}table.whom col.c4{width:7%}table.whom col.c5{width:8%}table.whom col.c6{width:12%}table.whom col.c9{width:124px}table.whom col.ch{width:136px}table.whom col.c7{width:104px}
+td.r small.hm{display:block;font-size:10.5px;color:var(--tx3);font-family:var(--font)}
+.sortable{cursor:pointer;user-select:none;-webkit-user-select:none}
+.sortable:hover{color:var(--tx)}
+.sortable{white-space:nowrap}
+.sortable::after{content:"\2195";display:inline-block;margin-left:3px;font-size:9px;opacity:.35;font-weight:400;letter-spacing:0}
+.sortable.s-asc::after{content:"\25B2";opacity:1;color:var(--brand);font-size:8px}
+.sortable.s-desc::after{content:"\25BC";opacity:1;color:var(--brand);font-size:8px}
+.sortable.s-asc,.sortable.s-desc{color:var(--tx)}
 </style>
 </head>
 <body>
@@ -658,7 +667,7 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
   </div></div>
 
   <div class="pane fill" id="p-homol"><div class="card">
-    <div class="hd"><div><h2>Em homologação</h2><div class="hint">Do mais antigo sem atualização no Jira para o mais recente.</div></div>
+    <div class="hd"><div><h2>Em homologação</h2><div class="hint">Do mais antigo sem atualização no Jira para o mais recente. As colunas Homol. interna e Homol. externa mostram quando o ticket entrou em cada etapa. Clique no título de uma coluna para ordenar.</div></div>
       <div class="seg"><button id="hInt"></button><button id="hExt"></button></div></div>
     <div class="bd flush" id="homolTbl"></div>
   </div></div>
@@ -730,18 +739,51 @@ function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1
 
 function table(list,o){o=o||{};var t=today();
   if(!list.length)return '<div class="empty">Nenhum ticket neste recorte.</div>';
-  var h='<table'+(o.rep?' class="wrep"':'')+'><colgroup><col class="c1"><col class="c2"><col><col class="c3">'+(o.rep?'<col class="c3">':'')+'<col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th>'+(o.rep?'<th>Relator</th>':'')+'<th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
-    (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r">Parado (dias)</th>':"")+'</tr></thead><tbody>';
+  var h='<table'+(o.rep?' class="wrep"':o.idle?' class="whom"':'')+'><colgroup><col class="c1"><col class="c2"><col><col class="c3">'+(o.rep?'<col class="c3">':'')+'<col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+(o.idle?'<col class="ch"><col class="ch">':'')+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th>'+(o.rep?'<th>Relator</th>':'')+'<th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
+    (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r" title="Data em que o ticket entrou em Homologação interna">Homol. interna</th><th class="r" title="Data em que o ticket entrou em Homologação externa">Homol. externa</th><th class="r">Parado (dias)</th>':"")+'</tr></thead><tbody>';
+  function hd(v){return '<td class="r" data-v="'+(v||"")+'"'+(v?' title="'+fd(v)+' às '+v.slice(11,16)+'"':'')+'>'+(v?fd(v)+'<small class="hm">'+v.slice(11,16)+'</small>':'<span class="muted">·</span>')+'</td>'}
   list.forEach(function(r){
     h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc("Frente: "+frente(r)+(r.rep?" · Relator: "+r.rep:""))+'">'+
-      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+
+      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r" data-v="'+(r.due||"")+'">'+
       (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+eh(r)+'</td>'+
-      (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
+      (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?hd(r.hi)+hd(r.he)+'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
   return h+'</tbody></table>'}
-function openModal(title,list){$("mTitle").textContent=title;
+/* ordenação: clique no título de uma coluna. 1º clique ordena, 2º inverte, 3º volta à ordem original */
+var SORT={},NOSORT={"Etapa do fluxo":1,"Alocado sobre a capacidade":1,"":1};
+function sval(el){if(!el)return null;var d=el.getAttribute("data-v");var t=(d!==null?d:el.textContent).replace(/\s+/g," ").trim();
+  if(!t||t==="·"||t==="sem data")return null;var m;
+  if(/^\d{4}-\d{2}-\d{2}/.test(t))return {n:Date.parse(t.length>10?t:t+"T00:00")};
+  if((m=t.match(/^(\d{2})\/(\d{2})\/(\d{2,4})(?:\s+(\d{2}):(\d{2}))?/)))return {n:Date.parse((m[3].length===2?"20"+m[3]:m[3])+"-"+m[2]+"-"+m[1]+"T"+(m[4]||"00")+":"+(m[5]||"00"))};
+  if((m=t.match(/^(?:[~≥]\s*)?(-?\d+(?:[.,]\d+)?)\s*(?:h|%|d|dias?|tickets?)?/i)))return {n:parseFloat((/^-?\d{1,3}(\.\d{3})+$/.test(m[1])?m[1].replace(/\./g,""):m[1]).replace(",","."))};
+  if((m=t.match(/^COD-(\d+)$/)))return {n:+m[1]};
+  return {s:t.toLowerCase()}}
+function scmp(a,b,dir){if(a===null&&b===null)return 0;if(a===null)return 1;if(b===null)return -1;
+  var r=("n" in a&&"n" in b)?a.n-b.n:String("s" in a?a.s:a.n).localeCompare(String("s" in b?b.s:b.n),"pt-BR");return dir==="asc"?r:-r}
+function sortBox(box){var st=SORT[box.id];
+  each("#"+box.id+" table",function(tb){if(tb.classList.contains("cal"))return;var ths=tb.querySelectorAll("thead th"),body=tb.tBodies[0];if(!body)return;
+    [].forEach.call(ths,function(th,i){th.classList.add("sortable");th.dataset.sc=i;th.classList.remove("s-asc","s-desc");if(st&&st.c===i)th.classList.add("s-"+st.d)});
+    if(!st)return;var rows=[].filter.call(body.rows,function(r){return !r.classList.contains("tot")}),tot=[].filter.call(body.rows,function(r){return r.classList.contains("tot")});
+    rows.map(function(r,i){return [r,sval(r.cells[st.c]),i]}).sort(function(x,y){return scmp(x[1],y[1],st.d)||x[2]-y[2]}).forEach(function(x){body.appendChild(x[0])});
+    tot.forEach(function(r){body.appendChild(r)})});
+  var hdr=box.querySelector(".row.th,.cap.th");if(!hdr)return;
+  [].forEach.call(hdr.children,function(c,i){if(NOSORT[c.textContent.trim()])return;c.classList.add("sortable");c.dataset.sc=i;c.classList.remove("s-asc","s-desc");if(st&&st.c===i)c.classList.add("s-"+st.d)});
+  if(!st)return;var par=hdr.parentNode,seg=[],kids=[].slice.call(par.children);
+  function flush(){if(seg.length<2){seg=[];return}var ref=seg[seg.length-1].nextSibling;
+    seg.map(function(r,i){return [r,sval(r.children[st.c]),i]}).sort(function(x,y){return scmp(x[1],y[1],st.d)||x[2]-y[2]}).forEach(function(x){par.insertBefore(x[0],ref)});seg=[]}
+  kids.forEach(function(k){if(k===hdr||k.classList.contains("grp")||!(k.classList.contains("row")||k.classList.contains("cap")))flush();else seg.push(k)});flush()}
+var SBOX=["respRows","cliRows","ferRows","frPeople","frHead","relRows","relCli","capRows","lateTbl","homolTbl","valTbl","mTbl"];
+function sortAll(){SBOX.forEach(function(id){var b=$(id);if(b)sortBox(b)})}
+document.addEventListener("click",function(e){var h=e.target.closest&&e.target.closest(".sortable");if(!h)return;var box=h.closest(SBOX.map(function(i){return "#"+i}).join(","));if(!box)return;
+  var c=+h.dataset.sc,st=SORT[box.id],first=null;
+  if(!st||st.c!==c){var probe=box.querySelector("table")&&h.tagName==="TH"?[].map.call(h.closest("table").tBodies[0].rows,function(r){return sval(r.cells[c])}):[].map.call(h.parentNode.parentNode.children,function(r){return r===h.parentNode?null:sval(r.children[c])});
+    first=probe.filter(function(v){return v})[0];SORT[box.id]={c:c,d:first&&"s" in first?"asc":"desc"}}
+  else if(st.d===(st.f||(st.f=st.d)))SORT[box.id]={c:c,d:st.d==="asc"?"desc":"asc",f:st.f,x:1};
+  else delete SORT[box.id];
+  if(box.id==="mTbl"){if(SORT.mTbl)sortBox(box);else if(window._mLast)openModal(_mLast[0],_mLast[1])}else render()});
+function openModal(title,list){window._mLast=[title,list];$("mTitle").textContent=title;
   $("mSub").textContent=list.length+(list.length===1?" ticket":" tickets")+" · "+fa(list,sum(list,est))+" estimadas";
   $("mTbl").innerHTML=table(list.slice().sort(function(a,b){return ALLST.indexOf(a.st)-ALLST.indexOf(b.st)}));
-  $("modal").classList.add("open")}
+  $("modal").classList.add("open");sortBox($("mTbl"))}
 
 /* distribui cada ticket nos dias úteis entre início e entrega */
 function plan(A,dayCap,t){var P={};
@@ -910,6 +952,7 @@ function render(){
         (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td><td>'+esc(r.c||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r">'+(it?fdt(r.ws):nd)+'</td><td class="r">'+
         (!it?nd:r.we?fdt(r.we):'<span class="pill warn">em andamento</span>')+'</td><td class="r"'+(it&&r.wp?' title="Histórico parcial: o intervalo real pode ser maior"':'')+'><span class="late">'+(it&&r.wp?"≥ ":it?"~":"")+fh(v)+'</span><small>'+dd+(dd==="1"?' dia útil':' dias úteis')+'</small></td><td>'+
         (it?'<span class="pill warn">Intervalo</span>':'<span class="pill">Estimativa</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<div class="empty">Nenhum ticket acima de '+LIM+'h neste recorte.</div>';
+  sortAll();
 }
 
 function go(t){tab=t;each("#tabs button[data-t]",function(b){b.className=b.dataset.t===t?"on":""});

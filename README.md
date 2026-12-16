@@ -41,3 +41,7 @@ O painel usa a fonte Inter, embutida no `index.html`. É uma fonte de licença l
 ## Frente de atuação
 
 A frente de atuação de cada ticket vem do responsável. O cadastro fica em `frentes.json` (pessoa, frente), montado a partir da planilha do time de tecnologia. Para incluir alguém ou mudar a frente de uma pessoa, edite esse arquivo: a próxima atualização automática já aplica. Quem não está no cadastro aparece como "Não informado".
+
+## Datas de homologação e ordenação
+
+Na aba Homologação, as colunas "Homol. interna" e "Homol. externa" mostram a data e a hora da última vez em que o ticket entrou em cada etapa, lidas do histórico de status do Jira (campos `hi` e `he` do `data.json`). Em todas as listas e tabelas, clicar no título de uma coluna ordena: o primeiro clique ordena, o segundo inverte e o terceiro volta à ordem original.
