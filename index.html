@@ -534,7 +534,7 @@ table.wv td.r small{display:block;font-family:var(--font,inherit);font-size:11px
 #relCli table.mx{width:100%}#relCli table.mx th,#relCli table.mx td{padding-left:6px;padding-right:6px}
 #relCli table.mx th.r{white-space:normal;vertical-align:bottom;letter-spacing:.02em;line-height:1.25}
 #relCli table.mx td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-table.whom{min-width:1460px}table.whom col.c3{width:11%}table.whom col.c4{width:7%}table.whom col.c5{width:8%}table.whom col.c6{width:12%}table.whom col.c9{width:124px}table.whom col.ch{width:136px}table.whom col.c7{width:104px}
+table.whom{min-width:1380px}table.whom col.c3{width:10%}table.whom col.c4{width:6.5%}table.whom col.c5{width:7%}table.whom col.c6{width:172px}table.whom col.ch{width:120px}table.whom col.c8{width:98px}table.whom col.c7{width:104px}table.whom col.c9{width:86px}table.whom th{line-height:1.25;vertical-align:bottom}
 td.r small.hm{display:block;font-size:10.5px;color:var(--tx3);font-family:var(--font)}
 .sortable{cursor:pointer;user-select:none;-webkit-user-select:none}
 .sortable:hover{color:var(--tx)}
@@ -667,8 +667,8 @@ td.r small.hm{display:block;font-size:10.5px;color:var(--tx3);font-family:var(--
   </div></div>
 
   <div class="pane fill" id="p-homol"><div class="card">
-    <div class="hd"><div><h2>Em homologação</h2><div class="hint">Do mais antigo sem atualização no Jira para o mais recente. As colunas Homol. interna e Homol. externa mostram quando o ticket entrou em cada etapa. Clique no título de uma coluna para ordenar.</div></div>
-      <div class="seg"><button id="hInt"></button><button id="hExt"></button></div></div>
+    <div class="hd"><div><h2>Em homologação</h2><div class="hint">Do mais antigo sem atualização no Jira para o mais recente. As colunas Homologação interna e Homologação externa mostram quando o ticket entrou em cada etapa: quem ainda está na interna fica sem data na externa. Clique no título de uma coluna para ordenar.</div></div>
+      <div class="seg"><button id="hAll"></button><button id="hInt"></button><button id="hExt"></button></div></div>
     <div class="bd flush" id="homolTbl"></div>
   </div></div>
 
@@ -702,7 +702,7 @@ var COL={"Pendente":"var(--s-pend)","Em andamento":"var(--s-and)","Aguardando PR
 var DONE="Concluído",ALLST=OPEN.concat([DONE]);COL[DONE]="var(--s-done)";
 function isOpen(r){return OPEN.indexOf(r.st)>=0}function isDone(r){return r.st===DONE}
 var HOMOL=["Homologação interna","Homologação externa"],NONE="Sem responsável",WD=["dom","seg","ter","qua","qui","sex","sáb"];
-var DATA={generatedAt:null,issues:[]},live=false,homolTab=HOMOL[0],valTab="all",valWho="",LIM=24,tab="geral",gran="day",off=0,incH=false;
+var DATA={generatedAt:null,issues:[]},live=false,homolTab="",valTab="all",valWho="",LIM=24,tab="geral",gran="day",off=0,incH=false;
 var $=function(id){return document.getElementById(id)};
 function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -739,14 +739,14 @@ function stack(list){var g=group(list,function(r){return r.st}),n=list.length||1
 
 function table(list,o){o=o||{};var t=today();
   if(!list.length)return '<div class="empty">Nenhum ticket neste recorte.</div>';
-  var h='<table'+(o.rep?' class="wrep"':o.idle?' class="whom"':'')+'><colgroup><col class="c1"><col class="c2"><col><col class="c3">'+(o.rep?'<col class="c3">':'')+'<col class="c4"><col class="c5"><col class="c6"><col class="c7"><col class="c8">'+(o.idle?'<col class="ch"><col class="ch">':'')+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th>'+(o.rep?'<th>Relator</th>':'')+'<th>Cliente</th><th>Ferramenta</th><th>Status</th><th class="r">Entrega</th><th class="r">Estim.</th>'+
-    (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r" title="Data em que o ticket entrou em Homologação interna">Homol. interna</th><th class="r" title="Data em que o ticket entrou em Homologação externa">Homol. externa</th><th class="r">Parado (dias)</th>':"")+'</tr></thead><tbody>';
+  var h='<table'+(o.rep?' class="wrep"':o.idle?' class="whom"':'')+'><colgroup><col class="c1"><col class="c2"><col><col class="c3">'+(o.rep?'<col class="c3">':'')+'<col class="c4"><col class="c5"><col class="c6">'+(o.idle?'<col class="ch"><col class="ch"><col class="c8"><col class="c7">':'<col class="c7"><col class="c8">')+((o.late||o.idle)?'<col class="c9">':'')+'</colgroup><thead><tr><th>Ticket</th><th>Tipo</th><th>Resumo</th><th>Responsável</th>'+(o.rep?'<th>Relator</th>':'')+'<th>Cliente</th><th>Ferramenta</th><th>Status</th>'+(o.idle?'<th class="r" title="Data em que o ticket entrou em Homologação interna">Homologação<br>interna</th><th class="r" title="Data em que o ticket entrou em Homologação externa">Homologação<br>externa</th><th class="r">Estimativa</th><th class="r">Entrega</th>':'<th class="r">Entrega</th><th class="r">Estim.</th>')+
+    (o.late?'<th class="r">Atraso (dias)</th>':"")+(o.idle?'<th class="r">Parado<br>(dias)</th>':"")+'</tr></thead><tbody>';
   function hd(v){return '<td class="r" data-v="'+(v||"")+'"'+(v?' title="'+fd(v)+' às '+v.slice(11,16)+'"':'')+'>'+(v?fd(v)+'<small class="hm">'+v.slice(11,16)+'</small>':'<span class="muted">·</span>')+'</td>'}
   list.forEach(function(r){
     h+='<tr><td class="k"><a href="'+JIRA+esc(r.k)+'" target="_blank" rel="noopener">'+esc(r.k)+'</a></td><td><span class="pill">'+esc(r.t)+'</span></td><td class="s" title="'+esc(r.s)+'">'+esc(r.s)+'</td><td title="'+esc("Frente: "+frente(r)+(r.rep?" · Relator: "+r.rep:""))+'">'+
-      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td><td class="r" data-v="'+(r.due||"")+'">'+
-      (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td><td class="r">'+eh(r)+'</td>'+
-      (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?hd(r.hi)+hd(r.he)+'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
+      (r.a?esc(r.a):'<span style="color:var(--warn-tx)">'+NONE+'</span>')+'</td>'+(o.rep?'<td title="'+esc(r.rep||"")+'">'+(r.rep?esc(r.rep):'<span class="muted">·</span>')+'</td>':'')+'<td>'+esc(r.c||"")+'</td><td>'+esc(r.f||"")+'</td><td><span class="st"><i style="background:'+COL[r.st]+'"></i>'+esc(r.st)+'</span></td>'+(function(){var en='<td class="r" data-v="'+(r.due||"")+'">'+
+      (r.due?(isLate(r,t)?'<span class="late">'+fd(r.due)+'</span>':fd(r.due)):'<span class="muted">sem data</span>')+'</td>',es='<td class="r">'+eh(r)+'</td>';return o.idle?hd(r.hi)+hd(r.he)+es+en:en+es})()+
+      (o.late?'<td class="r"><span class="late">'+days(r.due,t)+'</span></td>':"")+(o.idle?'<td class="r">'+(r.up?days(r.up,t):"")+'</td>':"")+'</tr>'});
   return h+'</tbody></table>'}
 /* ordenação: clique no título de uma coluna. 1º clique ordena, 2º inverte, 3º volta à ordem original */
 var SORT={},NOSORT={"Etapa do fluxo":1,"Alocado sobre a capacidade":1,"":1};
@@ -925,9 +925,9 @@ function render(){
   var ndue=S.filter(function(r){return !r.due}).length;
   $("lateHint").textContent=late.length+" tickets abertos com entrega vencida. Outros "+ndue+" não têm Data de entrega e por isso não entram aqui.";
   $("lateTbl").innerHTML=table(late.slice().sort(function(a,b){return a.due<b.due?-1:1}),{late:true,rep:true});
-  $("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
+  $("hAll").className=homolTab===""?"on":"";$("hAll").textContent="Todas "+hom.length;$("hInt").className=homolTab===HOMOL[0]?"on":"";$("hExt").className=homolTab===HOMOL[1]?"on":"";
   $("hInt").textContent="Interna "+nHi;$("hExt").textContent="Externa "+nHe;
-  $("homolTbl").innerHTML=table(hom.filter(function(r){return r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
+  $("homolTbl").innerHTML=table(hom.filter(function(r){return !homolTab||r.st===homolTab}).sort(function(a,b){return (a.up||"")<(b.up||"")?-1:1}),{idle:true});
   /* validar horas: esforço acima de LIM horas, pela estimativa do Jira ou, na falta dela, pelo tempo em andamento */
   var V=SA.filter(function(r){return est(r)>LIM}).sort(function(a,b){return est(b)-est(a)});
   var VG=group(V,function(r){return r.est?"est":"int"}),VB=[["all","Todos",V.length],["est","Pela estimativa",(VG.est||[]).length],["int","Pelo intervalo",(VG.int||[]).length]];
@@ -976,7 +976,7 @@ each(".cHomol",function(el){el.addEventListener("change",function(){incH=el.chec
 each("#tabs button[data-t]",function(b){b.onclick=function(){go(b.dataset.t)}});
 $("gDay").onclick=function(){gran="day";off=0;render()};$("gWeek").onclick=function(){gran="week";off=0;render()};
 $("calPrev").onclick=function(){off-=gran==="day"?1:4;render()};$("calNext").onclick=function(){off+=gran==="day"?1:4;render()};$("calNow").onclick=function(){off=0;render()};
-$("hInt").onclick=function(){homolTab=HOMOL[0];render()};$("hExt").onclick=function(){homolTab=HOMOL[1];render()};
+$("hAll").onclick=function(){homolTab="";render()};$("hInt").onclick=function(){homolTab=HOMOL[0];render()};$("hExt").onclick=function(){homolTab=HOMOL[1];render()};
 function setFil(o){$("fBody").hidden=!o;$("fBar").classList.toggle("shut",!o);$("fTog").setAttribute("aria-expanded",o?"true":"false");try{localStorage.setItem("cod-filtros",o?"1":"0")}catch(e){}}
 $("fTog").onclick=function(){setFil($("fBody").hidden)};
 (function(){var v=null;try{v=localStorage.getItem("cod-filtros")}catch(e){}setFil(v===null?window.innerWidth>760:v==="1")})();
